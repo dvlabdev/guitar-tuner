@@ -172,10 +172,11 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+.actions { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.actions button { min-height: 56px; padding: 12px 28px; }
+.secondary { border: 1.5px solid var(--ink); font-weight: 600; }
+.secondary:active { background: var(--ink); color: var(--page); }
 .primary {
-  min-height: 56px;
-  margin-top: auto;
-  padding: 12px 28px;
   background: var(--button);
   color: var(--button-text);
   font-weight: 600;
@@ -282,7 +283,7 @@ body[data-state="tone"] .scale { opacity: 0.3; }
   main { max-width: 960px; min-height: 280px; padding-block: var(--space-2) var(--space-3); }
   .start { padding-top: var(--space-2); }
   .message { font-size: 36px; margin-bottom: var(--space-3); }
-  .primary { align-self: start; }
+  .actions { flex-direction: row; gap: var(--space-3); }
   .tuner { display: grid; grid-template-columns: 2fr 5fr; grid-template-rows: 1fr auto; gap: var(--space-3) var(--space-5); }
   .meter { max-height: none; }
   .display { grid-row: 1 / -1; height: auto; }

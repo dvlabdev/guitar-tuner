@@ -16,7 +16,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName'].map((id) => [id, $(id)])
+  ['message', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -78,7 +78,10 @@ export const onStop = (handler) => el.stop.addEventListener('click', handler);
 export function onString(handler) {
   buttons.forEach((button, i) => button.addEventListener('click', () => handler(strings[i])));
 }
-export const onTone = (handler) => el.tone.addEventListener('click', handler);
+export function onTone(handler) {
+  el.tone.addEventListener('click', handler);
+  el.startTone.addEventListener('click', handler);
+}
 export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
 
 export function showTuning(tuning) {

@@ -23,8 +23,8 @@ const smoother = new PitchSmoother();
 let judge = new TuningJudge();
 let tuning = TUNINGS.find(({ id }) => id === load('tuning')) ?? TUNINGS[0];
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
-let current = null; // ultima corda riconosciuta
-let playing = null; // corda del tono di riferimento
+let current = null; // ultima corda riconosciuta o ascoltata
+let playing = null; // corda del tono di riferimento, anche a microfono spento
 let deafUntil = 0;
 let status = 'off'; // off | starting | on
 let resumeOnReturn = false;
@@ -43,6 +43,7 @@ async function start({ automatic = false } = {}) {
     status = 'off';
     if (automatic) return; // resta la schermata iniziale con il pulsante
     console.error(error);
+    silence();
     showStart(ERRORS[error.name] ?? 'The microphone could not be opened.');
     return;
   }
@@ -51,7 +52,7 @@ async function start({ automatic = false } = {}) {
     pause();
     return;
   }
-  rest();
+  if (!playing) rest(); // se suona il tono, si ascolterà quando finisce
   timer = setInterval(tick, INTERVAL_MS);
   keepScreenOn();
 }
@@ -60,16 +61,15 @@ function stop(message = INVITE) {
   if (status !== 'on') return;
   status = 'off';
   clearInterval(timer);
-  tone.stop();
-  playing = null;
+  silence();
   mic.close();
-  wakeLock?.release();
-  wakeLock = null;
+  letScreenSleep();
   showStart(message);
 }
 
 function pause() {
   resumeOnReturn = status === 'on';
+  if (playing) stopTone();
   stop();
 }
 
@@ -81,14 +81,24 @@ function rest() {
 }
 
 function playTone(string) {
-  playing = string;
+  if (!playing) keepScreenOn();
+  playing = current = string;
   tone.play(string.freq);
   showTone({ string, locked, done: judge.done });
 }
 
-function stopTone() {
+function silence() {
   playing = null;
   tone.stop();
+}
+
+function stopTone() {
+  silence();
+  if (status !== 'on') {
+    letScreenSleep();
+    showStart(INVITE);
+    return;
+  }
   deafUntil = performance.now() + TONE_TAIL_MS;
   rest();
 }
@@ -113,13 +123,19 @@ function tick() {
 }
 
 async function keepScreenOn() {
+  if (wakeLock) return;
   try {
     const lock = await navigator.wakeLock?.request('screen');
-    if (status === 'on') wakeLock = lock;
+    if (!wakeLock && (status === 'on' || playing)) wakeLock = lock;
     else lock?.release();
   } catch {
     // Facoltativo: può essere negato, ad esempio in risparmio energetico.
   }
+}
+
+function letScreenSleep() {
+  wakeLock?.release();
+  wakeLock = null;
 }
 
 showTuning(tuning);
@@ -140,6 +156,7 @@ onStart(() => start());
 onStop(() => {
   locked = current = null;
   judge = new TuningJudge();
+  if (playing) stopTone();
   stop();
 });
 onString((string) => {

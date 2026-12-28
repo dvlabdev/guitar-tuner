@@ -1,23 +1,23 @@
-# Accordatore per chitarra
+# Guitar tuner
 
-Webapp installabile per accordare la chitarra in accordatura standard (E A D G B E).
-L'audio viene analizzato sul dispositivo e non viene mai registrato né inviato.
+An installable web app for tuning a guitar to standard tuning (E A D G B E).
+Audio is analysed on the device and is never recorded or sent anywhere.
 
 **App:** https://dvlabdev.github.io/guitar-tuner/
 
-Su Android: apri il link in Chrome, poi menu ⋮ → *Aggiungi a schermata Home*.
+On Android: open the link in Chrome, then menu ⋮ → *Add to Home screen*.
 
-## Sviluppo
+## Development
 
-Serve solo Node, senza dipendenze da installare.
+You only need Node; there are no dependencies to install.
 
 ```
 npm start   # http://localhost:8080
 npm test
 ```
 
-- `js/pitch.js`: rilevamento della frequenza (McLeod Pitch Method)
-- `js/tuning.js`: note, corde, cents e stabilizzazione
-- `js/audio.js`: microfono
-- `js/ui.js`, `js/main.js`: interfaccia e ciclo principale
-- `sw.js`: uso offline
+- `js/pitch.js`: pitch detection (McLeod Pitch Method)
+- `js/tuning.js`: notes, strings, cents and smoothing
+- `js/audio.js`: microphone
+- `js/ui.js`, `js/main.js`: interface and main loop
+- `sw.js`: offline support

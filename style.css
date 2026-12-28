@@ -2,11 +2,13 @@
 :root {
   --color-ink-blue: #1a2b3c;
   --color-terracotta: #c4653f;
-  --color-terracotta-hover: #ac5636;
   --color-terracotta-active: #95492e;
   --color-sand: #f4f0e8;
   --color-stone: #d9cfc4;
   --color-success: #1a8a5b;
+  /* Come i colori del marchio, più profondi: con testo sabbia superano 4,5:1. */
+  --color-success-deep: #157349;
+  --color-terracotta-deep: #a65334;
   --surface-page: var(--color-sand);
   --border-default: var(--color-stone);
   --text-heading: var(--color-ink-blue);
@@ -28,17 +30,18 @@
   --font-display: 'Fraunces', serif;
   --font-text: 'Work Sans', sans-serif;
 
-  /* Ruoli che cambiano quando la corda è accordata: vedi [data-state="tuned"] */
+  /* Ruoli che cambiano quando la corda è accordata: vedi "Conferma" */
   --page: var(--surface-page);
   --ink: var(--text-heading);
-  --quiet: var(--text-faint);
+  --quiet: var(--text-faint); /* linee e segni */
+  --quiet-text: var(--text-muted);
   --signal: var(--accent-primary);
   --brand: var(--accent-primary);
   --zone: var(--color-success);
   --zone-fill: 18%;
-  --button: var(--color-terracotta);
-  --button-hover: var(--color-terracotta-hover);
-  --button-active: var(--color-terracotta-active);
+  --button: var(--color-terracotta-deep);
+  --button-hover: var(--color-terracotta-active);
+  --button-active: #7f3e27;
   --button-text: var(--color-sand);
   color-scheme: light;
 }
@@ -82,10 +85,11 @@ body {
 body[data-state="ok"] { --signal: var(--color-success); }
 
 /* Conferma: tutto lo schermo diventa verde, leggibile con la coda dell'occhio. */
-body[data-state="tuned"] {
-  --page: var(--color-success);
+body:is([data-state="tuned"], [data-state="complete"]) {
+  --page: var(--color-success-deep);
   --ink: var(--color-sand);
-  --quiet: color-mix(in srgb, var(--color-sand) 55%, var(--color-success));
+  --quiet: color-mix(in srgb, var(--color-sand) 65%, var(--color-success-deep));
+  --quiet-text: color-mix(in srgb, var(--color-sand) 92%, var(--color-success-deep));
   --signal: var(--color-sand);
   --brand: var(--color-sand);
   --zone: var(--color-sand);
@@ -171,10 +175,13 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .tools { display: flex; margin-right: -12px; }
 .tools button { display: grid; place-items: center; width: 48px; height: 48px; }
-:root[data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
+#openSettings { position: relative; }
+#openSettings.custom::after { content: ""; position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
+.mic .icon { grid-area: 1 / 1; }
+.mic[aria-pressed="true"] .slash { display: none; }
 
 /* Schermata iniziale o strumento: mai insieme. */
-body[data-state="off"] :is(.tuner, .tools .stop), body:not([data-state="off"]) .start { display: none; }
+body[data-state="off"] :is(.tuner, .tools .mic), body:not([data-state="off"]) .start { display: none; }
 
 .start { flex: 1; display: flex; flex-direction: column; padding-top: var(--space-6); }
 h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
@@ -229,15 +236,19 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
 }
 .strings .accidental { top: -0.15em; width: 0.6em; height: 0.6em; stroke-width: 2.5; }
 .prompt { font: 400 31px/1.2 var(--font-display); }
-body[data-state="listening"] .note { color: var(--text-disabled); }
+body[data-state="listening"] .note { color: var(--quiet); }
 .note:not(:empty) + .prompt { display: none; }
+/* Mentre la ghiera gira si legge il nome dell'accordatura. */
+.tuning-name { display: none; font: 400 36px/1.1 var(--font-display); text-align: center; }
+body.passing .tuning-name { display: block; }
+body.passing :is(.note, .prompt) { visibility: hidden; }
 
 /* Controllo dell'intonazione: la corda dal capotasto alla selletta. Il 12º tasto
    è a metà, sotto il centro della scala. */
-.checking :is(.tone, .pitch .picker), body:not(.checking) .neck { display: none; }
+body:not(.checking) .neck { display: none; }
 .checking .display { height: clamp(72px, 20cqh, 190px); }
 .checking .note { font-size: clamp(84px, 23cqh, 216px); }
-.neck { position: relative; display: flex; justify-content: space-between; padding-top: 18px; font-size: 14px; line-height: 20px; color: var(--quiet); }
+.neck { position: relative; display: flex; justify-content: space-between; padding-top: 18px; font-size: 14px; line-height: 20px; color: var(--quiet-text); }
 .neck::before, .neck::after { content: ""; position: absolute; inset: 6px 6px auto; height: 1px; background: var(--quiet); }
 .neck::after { top: 5px; height: 3px; background: var(--ink); transform: scaleX(var(--progress, 0)); transform-origin: left; transition: transform var(--duration-micro) linear; }
 .point { flex: 1 1 0; display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
@@ -286,18 +297,47 @@ body:is([data-state="flat"], [data-state="sharp"]) .gap { opacity: 0.2; }
   margin-left: -4px;
   background: var(--signal);
 }
-body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-state="tuned"]) .needle { opacity: 1; }
+body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-state="tuned"], [data-state="complete"]) .needle { opacity: 1; }
 
-.legend { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1); }
-.pitch { flex: 1; display: grid; grid-template-columns: 1fr 48px 1fr; }
-.pitch .picker { grid-column: 3; font-variant-numeric: tabular-nums; }
-.intonation { min-height: 48px; padding: 0; font-size: 15px; font-weight: 500; white-space: nowrap; }
-.intonation[aria-pressed="true"] { grid-column: 1 / -1; justify-self: center; width: 112px; background: var(--ink); color: var(--page); }
-.tone { grid-column: 2; display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid transparent; }
-.tone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+/* Bemolle e diesis: da che parte si legge la scala. */
+.end { position: absolute; top: 0; color: var(--quiet-text); }
+.end.flat { left: -4px; }
+.end.sharp { right: -4px; }
+
+.controls { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.controls .segmented { flex: 1; }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); }
+.segmented button { min-height: 45px; padding: 0 var(--space-2); font-size: 16px; font-weight: 500; white-space: nowrap; }
+.segmented [aria-pressed="true"], .tone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.tone { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid var(--quiet); }
+button:disabled { opacity: 0.4; cursor: default; }
 /* Durante il tono la scala non misura nulla: si fa da parte. */
 .scale { transition: opacity var(--duration-base) var(--ease-soft-out); }
 body[data-state="tone"] .scale { opacity: 0.3; }
+
+.detents { display: flex; justify-content: center; align-items: flex-end; gap: 10px; height: 12px; margin-bottom: var(--space-1); }
+.detents i { width: 1.5px; height: 6px; background: var(--quiet); }
+.detents .current { height: 12px; width: 3px; background: var(--ink); }
+.drum { touch-action: none; cursor: grab; }
+.cylinder { position: relative; }
+/* Le trasformazioni valgono solo durante la rotazione: da ferme le note restano nitide. */
+.drum.turning { perspective: 700px; cursor: grabbing; }
+.turning .cylinder { transform-style: preserve-3d; transform: translateZ(calc(-1 * var(--radius))) rotateY(var(--turn, 0deg)); }
+.turning .strings { backface-visibility: hidden; transform: rotateY(var(--face, 0deg)) translateZ(var(--radius)); }
+.settling .cylinder { transition: transform 260ms var(--ease-soft-out); }
+/* Ventaglio: le stecche partono chiuse al centro e si aprono ai loro angoli. */
+.fan { position: absolute; z-index: 2; overflow: visible; pointer-events: none; }
+.blade { transform: rotate(var(--angle)); animation: unfold var(--duration-base) var(--ease-soft-out); }
+@keyframes unfold { from { transform: rotate(-90deg); opacity: 0; } }
+.blade path { fill: var(--page); stroke: var(--quiet); }
+.blade text { fill: var(--ink); font: 500 14px var(--font-text); }
+.blade.current text { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.blade.chosen path { fill: var(--ink); stroke: var(--ink); }
+.blade.chosen text { fill: var(--page); }
+.meter, .drum { transition: opacity var(--duration-micro); }
+body.fanned :is(.meter, .drum) { opacity: 0.25; }
+
+.strings.ghost { position: absolute; inset: 0 0 auto; }
 
 .strings { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
 .strings button {
@@ -319,13 +359,53 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 }
 .strings.chromatic button { min-height: 48px; justify-content: center; padding: 0; }
 .strings.chromatic button::before { content: none; }
-.strings.chromatic button:not(.active) { color: var(--quiet); }
+.strings.chromatic button:not(.active) { color: var(--quiet-text); }
 .strings .active { font-weight: 600; }
 .strings .active::before { background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .strings [aria-pressed="true"] { border-color: var(--ink); }
 .strings .icon { stroke-width: 2; color: var(--zone); visibility: hidden; }
 .offset { position: absolute; bottom: var(--space-1); font: 600 15px/24px var(--font-text); font-variant-numeric: tabular-nums; }
 .strings .done .icon { visibility: visible; }
+/* Finale: le sei spunte crescono una dopo l'altra. */
+body[data-state="complete"] .strings .icon { transform: scale(1.5); animation: pop var(--duration-base) var(--ease-soft-out) backwards; }
+body[data-state="complete"] .strings li:nth-child(n + 2) .icon { animation-delay: 60ms; }
+body[data-state="complete"] .strings li:nth-child(n + 3) .icon { animation-delay: 120ms; }
+body[data-state="complete"] .strings li:nth-child(n + 4) .icon { animation-delay: 180ms; }
+body[data-state="complete"] .strings li:nth-child(n + 5) .icon { animation-delay: 240ms; }
+body[data-state="complete"] .strings li:nth-child(n + 6) .icon { animation-delay: 300ms; }
+body[data-state="complete"] .prompt { font-size: 44px; }
+@keyframes pop { from { transform: scale(0.5); opacity: 0; } }
+
+/* Pannello dal basso, a portata di pollice. Fuori da main, usa i colori del tema. */
+dialog {
+  width: 100%;
+  max-width: 480px;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-top: 1.5px solid var(--text-heading);
+  background: var(--surface-page);
+  color: var(--text-heading);
+  --ink: var(--text-heading);
+  --page: var(--surface-page);
+  --quiet: var(--text-faint);
+}
+dialog::backdrop { background: rgb(15 22 29 / 0.5); }
+dialog[open] { animation: rise var(--duration-base) var(--ease-soft-out); }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.panel { display: grid; gap: var(--space-4); padding: var(--space-3) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
+.panel-head button { display: grid; place-items: center; width: 48px; height: 48px; }
+h2 { font: 400 28px/1.2 var(--font-display); }
+.setting { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-3); min-height: 48px; }
+.setting > :last-child { grid-column: 1 / -1; }
+.setting > span { font-weight: 500; }
+.reset { min-height: 48px; margin: -10px 0; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
+.stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); text-align: center; }
+.stepper button { display: grid; place-items: center; height: 53px; touch-action: manipulation; }
+.stepper button:active { background: var(--ink); color: var(--page); }
+.stepper output { font: 400 28px/1 var(--font-display); font-variant-numeric: tabular-nums lining-nums; }
+[hidden] { display: none !important; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -336,6 +416,7 @@ body[data-state="tone"] .scale { opacity: 0.3; }
   .actions { flex-direction: row; gap: var(--space-3); }
   .tuner { display: grid; grid-template-columns: 2fr 5fr; grid-template-rows: 1fr auto; gap: var(--space-3) var(--space-5); }
   .meter { max-height: none; }
+  .controls { margin-top: var(--space-2); }
   body:not(.checking) .display { grid-row: 1 / -1; }
   .display, .checking .display { height: auto; }
   .checking .tuner { grid-template-columns: 1fr 2fr; }
@@ -347,4 +428,5 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 }
 @media (prefers-reduced-motion: reduce) {
   .needle, .gap { transition: opacity var(--duration-base); }
+  .blade, dialog[open], body[data-state="complete"] .strings .icon { animation: none; }
 }

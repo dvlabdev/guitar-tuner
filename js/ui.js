@@ -1,6 +1,8 @@
+import { createDial } from './dial.js';
+import { Fan } from './fan.js';
 import { isIntonated } from './intonation.js';
 import { syncThemeColor } from './theme.js';
-import { CHROMATIC, IN_TUNE_ZONE, REFERENCE, TUNINGS, scalePosition } from './tuning.js';
+import { CHROMATIC, IN_TUNE_ZONE, TUNINGS, scalePosition } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
 const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
@@ -18,7 +20,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'prompt', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'intonation', 'neck', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
+  ['main', 'message', 'prompt', 'passing', 'drum', 'detents', 'start', 'startTone', 'mic', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tune', 'intonation', 'neck', 'tuning', 'tuningName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -36,11 +38,6 @@ for (const { id, name, strings } of TUNINGS) {
 }
 
 el.tuning.append(new Option(`${CHROMATIC.name}  (any note)`, CHROMATIC.id));
-
-const REFERENCE_NAMES = { 415: ' (baroque)', 440: ' (standard)' };
-for (let hz = REFERENCE.min; hz <= REFERENCE.max; hz++) {
-  el.reference.append(new Option(`A = ${hz} Hz${REFERENCE_NAMES[hz] ?? ''}`, hz));
-}
 
 let shown = { strings: [] }; // accordatura mostrata
 let buttons = []; // una corda, o una delle 12 note, per pulsante
@@ -81,7 +78,8 @@ function showStrings({ active, locked, done }) {
 }
 
 export const onStart = (handler) => el.start.addEventListener('click', handler);
-export const onStop = (handler) => el.stop.addEventListener('click', handler);
+export const onMic = (handler) => el.mic.addEventListener('click', handler);
+export const showMic = (on) => el.mic.setAttribute('aria-pressed', on);
 export function onString(handler) {
   el.strings.addEventListener('click', (event) => {
     const i = buttons.indexOf(event.target.closest('button'));
@@ -94,14 +92,10 @@ export function onTone(handler) {
 }
 export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
 
-export const onReference = (handler) => el.reference.addEventListener('change', () => handler(el.reference.value));
-
-export function showReference(hz) {
-  el.reference.value = hz;
-  el.referenceName.textContent = `${hz} Hz`;
+export function onMode(handler) {
+  el.tune.addEventListener('click', () => handler(false));
+  el.intonation.addEventListener('click', () => handler(true));
 }
-
-export const onIntonation = (handler) => el.intonation.addEventListener('click', handler);
 
 let checking = false;
 function showPrompt() {
@@ -111,7 +105,9 @@ function showPrompt() {
 export function showMode(mode) {
   checking = mode.checking;
   document.body.classList.toggle('checking', checking);
+  el.tune.setAttribute('aria-pressed', !checking);
   el.intonation.setAttribute('aria-pressed', checking);
+  el.tone.disabled = checking;
   showPrompt();
 }
 
@@ -124,6 +120,7 @@ export function showIntonation({ string, step, progress, cents, locked, results 
   const good = cents !== null && isIntonated(cents);
   const state = cents === null ? 'measuring' : good ? (done ? 'tuned' : 'ok') : cents < 0 ? 'flat' : 'sharp';
   setState(string ? state : 'listening');
+  showPrompt();
   showNote(string);
   if (cents !== null) moveNeedle(cents);
 
@@ -149,17 +146,9 @@ export function showIntonation({ string, step, progress, cents, locked, results 
   });
 }
 
-export function showTuning(tuning) {
-  shown = tuning;
-  el.intonation.hidden = Boolean(tuning.chromatic);
-  shownNote = null;
-  el.note.innerHTML = '';
-  showPrompt();
-  el.strings.classList.toggle('chromatic', Boolean(tuning.chromatic));
-  el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
-  el.tuning.value = tuning.id;
-  el.tuningName.textContent = tuning.name;
-  buttons = tuning.strings.map((string) => {
+/** Riempie una faccia della ghiera e restituisce i suoi pulsanti. */
+function fillFace(list, tuning) {
+  const faceButtons = tuning.strings.map((string) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.innerHTML = noteMarkup(string) + (tuning.chromatic ? '' : `${CHECK}<span class="offset"></span>`);
@@ -167,11 +156,81 @@ export function showTuning(tuning) {
     else button.style.setProperty('--gauge', `${string.number + 1}px`);
     return button;
   });
-  el.strings.replaceChildren(...buttons.map((button) => {
+  list.classList.toggle('chromatic', Boolean(tuning.chromatic));
+  list.replaceChildren(...faceButtons.map((button) => {
     const item = document.createElement('li');
     item.append(button);
     return item;
   }));
+  return faceButtons;
+}
+
+const DIAL = [...TUNINGS, CHROMATIC];
+el.detents.append(...DIAL.map(() => document.createElement('i')));
+const tuningAt = (offset) => {
+  const index = DIAL.indexOf(shown) + offset;
+  return DIAL[((index % DIAL.length) + DIAL.length) % DIAL.length];
+};
+function markDetent(index) {
+  [...el.detents.children].forEach((mark, i) => mark.classList.toggle('current', i === index));
+}
+
+const NAME_MS = 900; // quanto resta il nome dopo lo scatto
+let nameTimer = 0;
+const fan = new Fan(el.main, DIAL.map((tuning) => tuning.name));
+
+/** Mostra in grande l'accordatura su cui ci si trova, con uno scatto a ogni cambio. */
+function announce(tuning) {
+  clearTimeout(nameTimer);
+  const { classList } = document.body;
+  if (classList.contains('passing') && el.passing.textContent !== tuning.name) navigator.vibrate?.(8);
+  classList.add('passing');
+  el.passing.textContent = tuning.name;
+  markDetent(DIAL.indexOf(tuning));
+}
+
+function choose(tuning, handler) {
+  nameTimer = setTimeout(() => document.body.classList.remove('passing'), NAME_MS);
+  if (tuning !== shown) handler(tuning.id);
+}
+
+export function onTurn(handler) {
+  createDial(el.drum, {
+    makeFace(offset) {
+      const face = document.createElement('ol');
+      face.className = 'strings';
+      fillFace(face, tuningAt(offset));
+      return face;
+    },
+    onPass: (offset) => announce(tuningAt(offset)),
+    onRelease: (offset) => choose(tuningAt(offset), handler),
+    onHold(x, y) {
+      navigator.vibrate?.(15);
+      document.body.classList.add('fanned');
+      fan.open(el.drum.getBoundingClientRect(), DIAL.indexOf(shown), { x, y });
+    },
+    onHoldMove: (x, y) => announce(DIAL[fan.move(x, y)] ?? shown),
+    onHoldEnd(cancelled) {
+      const chosen = fan.close();
+      document.body.classList.remove('fanned');
+      const tuning = (!cancelled && DIAL[chosen]) || shown;
+      announce(tuning);
+      choose(tuning, handler);
+    },
+  });
+}
+
+export function showTuning(tuning) {
+  shown = tuning;
+  el.intonation.disabled = Boolean(tuning.chromatic);
+  shownNote = null;
+  el.note.innerHTML = '';
+  showPrompt();
+  el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
+  el.tuning.value = tuning.id;
+  el.tuningName.textContent = tuning.name;
+  buttons = fillFace(el.strings, tuning);
+  markDetent(DIAL.indexOf(tuning));
 }
 
 export function showStart(message) {
@@ -181,9 +240,20 @@ export function showStart(message) {
 
 export function showListening({ locked, done }) {
   setState('listening');
+  showPrompt();
   showNote(locked);
   setText(el.spoken, locked ? `Locked on ${noteName(locked)}` : el.prompt.textContent);
   showStrings({ active: locked, locked, done });
+}
+
+/** Tutte le corde sono accordate. */
+export function showComplete({ locked, done }) {
+  setState('complete');
+  showNote(null);
+  el.prompt.textContent = 'All tuned';
+  setText(el.spoken, 'All strings tuned');
+  moveNeedle(0);
+  showStrings({ active: null, locked, done });
 }
 
 export function showTone({ string, locked, done }) {

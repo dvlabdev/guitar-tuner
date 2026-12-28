@@ -1,6 +1,7 @@
 import { Microphone } from './audio.js';
 import { INTONATION_MAX_FREQ, IntonationCheck } from './intonation.js';
 import { detectPitch } from './pitch.js';
+import { onReference, showReference } from './settings.js';
 import { load, save } from './storage.js';
 import { Tone } from './tone.js';
 import {
@@ -8,8 +9,8 @@ import {
   parseReference, pickTarget, toStandard,
 } from './tuning.js';
 import {
-  onIntonation, onReference, onStart, onStop, onString, onTone, onTuning,
-  showIntonation, showListening, showMode, showReading, showReference, showStart, showTone, showTuning,
+  onMic, onMode, onStart, onString, onTone, onTuning, onTurn,
+  showComplete, showIntonation, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
 } from './ui.js';
 import { keepUpdated } from './update.js';
 
@@ -62,6 +63,7 @@ async function start({ automatic = false } = {}) {
     return;
   }
   status = 'on';
+  showMic(true);
   if (document.hidden) {
     pause();
     return;
@@ -74,6 +76,7 @@ async function start({ automatic = false } = {}) {
 function stop(message = INVITE) {
   if (status !== 'on') return;
   status = 'off';
+  showMic(false);
   clearInterval(timer);
   silence();
   mic.close();
@@ -84,8 +87,11 @@ function stop(message = INVITE) {
 function pause() {
   resumeOnReturn = status === 'on';
   if (playing) stopTone();
+  if (isComplete()) judge = new TuningJudge(); // al ritorno si ricomincia ad accordare
   stop();
 }
+
+const isComplete = () => !tuning.chromatic && tuning.strings.every((string) => judge.done.has(string));
 
 function rest() {
   reading = false;
@@ -96,7 +102,8 @@ function rest() {
     showIntonation({ ...check.view(locked), locked, results: check.results });
     return;
   }
-  showListening({ locked, done: judge.done });
+  if (isComplete()) showComplete({ locked, done: judge.done });
+  else showListening({ locked, done: judge.done });
 }
 
 function setChecking(on) {
@@ -178,17 +185,18 @@ function letScreenSleep() {
 }
 
 showTuning(tuning);
-onTuning((id) => {
+function changeTuning(id) {
   tuning = findTuning(id);
   save('tuning', id);
   if (!tuning.strings.includes(locked)) locked = null;
-  check = new IntonationCheck();
   if (tuning.chromatic) setChecking(false); // senza corde non c'è 12º tasto
   showTuning(tuning);
   if (current) current = convertTarget(current, tuning);
   if (playing) playTone(convertTarget(playing, tuning));
   else if (status === 'on') rest();
-});
+}
+onTuning(changeTuning);
+onTurn(changeTuning);
 showReference(reference);
 onReference((hz) => {
   reference = parseReference(hz);
@@ -202,17 +210,25 @@ onTone(() => {
   if (playing) stopTone();
   else playTone(locked ?? current ?? (tuning.chromatic ? nearestNote(440) : tuning.strings[0]));
 });
-onIntonation(() => {
-  setChecking(!checking);
+onMode((intonation) => {
+  if (intonation === checking) return;
+  setChecking(intonation);
   if (playing) {
     silence();
     deafUntil = performance.now() + TONE_TAIL_MS;
   }
   if (status === 'on') rest();
-  else start();
+  else if (checking) start();
+  else showStart(INVITE);
 });
 onStart(() => start());
-onStop(() => {
+onMic(() => {
+  if (status !== 'on') { // suona solo il tono: si passa ad ascoltare
+    silence();
+    deafUntil = performance.now() + TONE_TAIL_MS;
+    start();
+    return;
+  }
   locked = current = null;
   judge = new TuningJudge();
   check = new IntonationCheck();

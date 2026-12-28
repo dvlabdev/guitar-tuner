@@ -4,7 +4,7 @@ import { load, save } from './storage.js';
 
 const KEY = 'theme';
 const root = document.documentElement;
-const button = document.getElementById('theme');
+const buttons = [...document.querySelectorAll('#theme button')];
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const system = matchMedia('(prefers-color-scheme: dark)');
 
@@ -15,15 +15,16 @@ export function syncThemeColor() {
 
 function apply(theme) {
   root.dataset.theme = theme;
-  button.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`);
+  for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.choice === theme);
   syncThemeColor();
 }
 
-button.addEventListener('click', () => {
-  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  save(KEY, theme);
-  apply(theme);
-});
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    save(KEY, button.dataset.choice);
+    apply(button.dataset.choice);
+  });
+}
 system.addEventListener('change', () => {
   if (!load(KEY)) apply(system.matches ? 'dark' : 'light');
 });

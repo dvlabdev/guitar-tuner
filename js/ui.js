@@ -16,7 +16,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tuning', 'tuningName'].map((id) => [id, $(id)])
+  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -52,6 +52,7 @@ function setText(node, text) {
 function setState(state) {
   if (document.body.dataset.state === state) return;
   document.body.dataset.state = state;
+  el.tone.setAttribute('aria-pressed', state === 'tone');
   syncThemeColor();
 }
 
@@ -77,6 +78,7 @@ export const onStop = (handler) => el.stop.addEventListener('click', handler);
 export function onString(handler) {
   buttons.forEach((button, i) => button.addEventListener('click', () => handler(strings[i])));
 }
+export const onTone = (handler) => el.tone.addEventListener('click', handler);
 export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
 
 export function showTuning(tuning) {
@@ -99,6 +101,13 @@ export function showListening({ locked, done }) {
   showNote(locked);
   setText(el.spoken, locked ? `Locked on ${noteName(locked)}` : 'Play a string');
   showStrings({ active: locked, locked, done });
+}
+
+export function showTone({ string, locked, done }) {
+  setState('tone');
+  showNote(string);
+  setText(el.spoken, `Playing ${noteName(string)}`);
+  showStrings({ active: string, locked, done });
 }
 
 export function showReading({ string, cents, state, locked, done }) {

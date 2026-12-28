@@ -1,10 +1,12 @@
 import { Microphone } from './audio.js';
 import { detectPitch } from './pitch.js';
 import { load, save } from './storage.js';
+import { Tone } from './tone.js';
 import { PitchSmoother, TUNINGS, TuningJudge, centsBetween, nearestString } from './tuning.js';
-import { onStart, onStop, onString, onTuning, showListening, showReading, showStart, showTuning } from './ui.js';
+import { onStart, onStop, onString, onTone, onTuning, showListening, showReading, showStart, showTone, showTuning } from './ui.js';
 
 const INTERVAL_MS = 50;
+const TONE_TAIL_MS = 500; // il microfono sente ancora il tono appena spento
 const HOLD_MS = 1500; // quanto resta visibile l'ultima nota dopo il silenzio
 
 const INVITE = 'Turn on the microphone and play a string';
@@ -16,10 +18,14 @@ const ERRORS = {
 };
 
 const mic = new Microphone();
+const tone = new Tone();
 const smoother = new PitchSmoother();
 let judge = new TuningJudge();
 let tuning = TUNINGS.find(({ id }) => id === load('tuning')) ?? TUNINGS[0];
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
+let current = null; // ultima corda riconosciuta
+let playing = null; // corda del tono di riferimento
+let deafUntil = 0;
 let status = 'off'; // off | starting | on
 let resumeOnReturn = false;
 let timer = 0;
@@ -54,6 +60,8 @@ function stop(message = INVITE) {
   if (status !== 'on') return;
   status = 'off';
   clearInterval(timer);
+  tone.stop();
+  playing = null;
   mic.close();
   wakeLock?.release();
   wakeLock = null;
@@ -72,9 +80,24 @@ function rest() {
   showListening({ locked, done: judge.done });
 }
 
+function playTone(string) {
+  playing = string;
+  tone.play(string.freq);
+  showTone({ string, locked, done: judge.done });
+}
+
+function stopTone() {
+  playing = null;
+  tone.stop();
+  deafUntil = performance.now() + TONE_TAIL_MS;
+  rest();
+}
+
 function tick() {
-  const hit = detectPitch(mic.read(), mic.sampleRate);
   const now = performance.now();
+  // Mentre suona il tono non si ascolta: l'app sentirebbe se stessa.
+  if (playing || now < deafUntil) return;
+  const hit = detectPitch(mic.read(), mic.sampleRate);
   if (!hit) {
     if (reading && now - lastHeard > HOLD_MS) rest();
     return;
@@ -83,6 +106,7 @@ function tick() {
   lastHeard = now;
   const freq = smoother.push(hit.freq);
   const string = locked ?? nearestString(freq, tuning.strings);
+  current = string;
   const cents = centsBetween(freq, string.freq);
   const state = judge.update(string, cents, now);
   showReading({ string, cents, state, locked, done: judge.done });
@@ -104,15 +128,25 @@ onTuning((id) => {
   save('tuning', id);
   if (!tuning.strings.includes(locked)) locked = null;
   showTuning(tuning);
-  if (status === 'on') rest();
+  if (current) current = tuning.strings[6 - current.number];
+  if (playing) playTone(tuning.strings[6 - playing.number]);
+  else if (status === 'on') rest();
+});
+onTone(() => {
+  if (playing) stopTone();
+  else playTone(locked ?? current ?? tuning.strings[0]);
 });
 onStart(() => start());
 onStop(() => {
-  locked = null;
+  locked = current = null;
   judge = new TuningJudge();
   stop();
 });
 onString((string) => {
+  if (playing) {
+    playTone(string);
+    return;
+  }
   locked = locked === string ? null : string;
   rest();
 });

@@ -209,7 +209,7 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
 body[data-state="listening"] .note { color: var(--text-disabled); }
 .note:not(:empty) + .prompt { display: none; }
 
-.meter { flex: 1; min-height: 96px; max-height: 272px; display: flex; flex-direction: column; }
+.meter { flex: 1; min-height: 96px; max-height: 296px; display: flex; flex-direction: column; }
 .scale { position: relative; flex: 1; border-bottom: 1px solid var(--quiet); }
 .zone, .gap, .needle { position: absolute; inset: 0; }
 .zone {
@@ -245,7 +245,12 @@ body:is([data-state="flat"], [data-state="sharp"]) .gap { opacity: 0.2; }
 }
 body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-state="tuned"]) .needle { opacity: 1; }
 
-.legend { display: flex; justify-content: space-between; margin-top: var(--space-2); }
+.legend { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1); }
+.tone { display: grid; place-items: center; width: 64px; height: 48px; border: 1.5px solid transparent; }
+.tone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+/* Durante il tono la scala non misura nulla: si fa da parte. */
+.scale { transition: opacity var(--duration-base) var(--ease-soft-out); }
+body[data-state="tone"] .scale { opacity: 0.3; }
 
 .strings { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
 .strings button {

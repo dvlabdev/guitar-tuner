@@ -4,6 +4,7 @@ An installable web app for tuning a guitar: standard, drop D, double drop D, dro
 half and full step down, DADGAD, open D, open E and open G.
 Chromatic mode recognises any note on the neck.
 The reference pitch can be set from A = 415 to 466 Hz.
+The intonation check compares each open string with its 12th fret and shows which way to move the saddle.
 Audio is analysed on the device and is never recorded or sent anywhere.
 
 **App:** https://dvlabdev.github.io/guitar-tuner/
@@ -24,6 +25,7 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 
 - `js/pitch.js`: pitch detection (McLeod Pitch Method)
 - `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale
+- `js/intonation.js`: intonation check at the 12th fret
 - `js/audio.js`: microphone
 - `js/tone.js`: reference tone
 - `js/storage.js`: saved preferences

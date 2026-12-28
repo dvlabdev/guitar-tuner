@@ -232,6 +232,26 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
 body[data-state="listening"] .note { color: var(--text-disabled); }
 .note:not(:empty) + .prompt { display: none; }
 
+/* Controllo dell'intonazione: la corda dal capotasto alla selletta. Il 12º tasto
+   è a metà, sotto il centro della scala. */
+.checking :is(.tone, .pitch .picker), body:not(.checking) .neck { display: none; }
+.checking .display { height: clamp(72px, 20cqh, 190px); }
+.checking .note { font-size: clamp(84px, 23cqh, 216px); }
+.neck { position: relative; display: flex; justify-content: space-between; padding-top: 18px; font-size: 14px; line-height: 20px; color: var(--quiet); }
+.neck::before, .neck::after { content: ""; position: absolute; inset: 6px 6px auto; height: 1px; background: var(--quiet); }
+.neck::after { top: 5px; height: 3px; background: var(--ink); transform: scaleX(var(--progress, 0)); transform-origin: left; transition: transform var(--duration-micro) linear; }
+.point { flex: 1 1 0; display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.point.fret { justify-content: center; }
+.point.saddle { justify-content: flex-end; }
+.point::before { content: ""; position: absolute; z-index: 1; top: 0; width: 13px; height: 13px; border: 1.5px solid var(--quiet); border-radius: 50%; background: var(--page); }
+.point.fret::before { left: calc(50% - 6.5px); }
+.point.open::before { left: 0; }
+.point.saddle::before { right: 0; border-radius: 0; width: 5px; }
+.neck[data-step="open"] .open, .neck[data-step="fret"] .fret, body:is([data-state="flat"], [data-state="sharp"]) .neck[data-step="done"] .saddle { color: var(--ink); font-weight: 600; }
+.neck[data-step="open"] .open::before, .neck:not([data-step="open"]) :is(.open, .fret)::before { background: var(--ink); border-color: var(--ink); }
+.neck .icon { display: none; width: 20px; height: 20px; stroke-width: 2.5; color: var(--signal); }
+body[data-state="flat"] .neck[data-step="done"] .left, body[data-state="sharp"] .neck[data-step="done"] .right { display: block; }
+
 .meter { flex: 1; min-height: 96px; max-height: 360px; display: flex; flex-direction: column; }
 .scale { position: relative; flex: 1; border-bottom: 1px solid var(--quiet); }
 .zone, .gap, .needle { position: absolute; inset: 0; }
@@ -269,9 +289,11 @@ body:is([data-state="flat"], [data-state="sharp"]) .gap { opacity: 0.2; }
 body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-state="tuned"]) .needle { opacity: 1; }
 
 .legend { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1); }
-.pitch { display: flex; }
-.pitch .picker { width: 88px; font-variant-numeric: tabular-nums; }
-.tone { display: grid; place-items: center; width: 88px; height: 48px; border: 1.5px solid transparent; }
+.pitch { flex: 1; display: grid; grid-template-columns: 1fr 48px 1fr; }
+.pitch .picker { grid-column: 3; font-variant-numeric: tabular-nums; }
+.intonation { min-height: 48px; padding: 0; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.intonation[aria-pressed="true"] { grid-column: 1 / -1; justify-self: center; width: 112px; background: var(--ink); color: var(--page); }
+.tone { grid-column: 2; display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid transparent; }
 .tone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 /* Durante il tono la scala non misura nulla: si fa da parte. */
 .scale { transition: opacity var(--duration-base) var(--ease-soft-out); }
@@ -279,6 +301,7 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 
 .strings { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
 .strings button {
+  position: relative;
   width: 100%;
   padding: var(--space-2) 0 var(--space-1);
   display: flex;
@@ -301,6 +324,7 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 .strings .active::before { background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .strings [aria-pressed="true"] { border-color: var(--ink); }
 .strings .icon { stroke-width: 2; color: var(--zone); visibility: hidden; }
+.offset { position: absolute; bottom: var(--space-1); font: 600 15px/24px var(--font-text); font-variant-numeric: tabular-nums; }
 .strings .done .icon { visibility: visible; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -312,8 +336,14 @@ body[data-state="tone"] .scale { opacity: 0.3; }
   .actions { flex-direction: row; gap: var(--space-3); }
   .tuner { display: grid; grid-template-columns: 2fr 5fr; grid-template-rows: 1fr auto; gap: var(--space-3) var(--space-5); }
   .meter { max-height: none; }
-  .display { grid-row: 1 / -1; height: auto; }
+  body:not(.checking) .display { grid-row: 1 / -1; }
+  .display, .checking .display { height: auto; }
+  .checking .tuner { grid-template-columns: 1fr 2fr; }
+  .checking .neck { grid-area: 2 / 1; align-self: center; }
+  .checking .meter { grid-area: 1 / 2; }
+  .checking .strings { grid-area: 2 / 2; }
   .note { font-size: min(60cqh, 24vw); }
+  .checking .note { font-size: min(42cqh, 24vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .needle, .gap { transition: opacity var(--duration-base); }

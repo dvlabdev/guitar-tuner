@@ -57,6 +57,16 @@
         <p class="prompt" id="prompt">Play a string</p>
       </div>
 
+      <div class="neck" id="neck" aria-hidden="true">
+        <span class="point open">Open</span>
+        <span class="point fret">12th fret</span>
+        <span class="point saddle">
+          <svg class="icon left" viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>
+          Saddle
+          <svg class="icon right" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        </span>
+      </div>
+
       <div class="meter">
         <div class="scale" id="scale" aria-hidden="true">
           <div class="gap" id="gap"></div>
@@ -66,6 +76,7 @@
         <div class="legend">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v17c4-2 8-5 8-8.5c0-3-4.5-3.5-8 0"/></svg>
           <div class="pitch">
+            <button class="intonation" id="intonation" type="button" aria-pressed="false">Intonation</button>
             <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
             </button>

@@ -1,3 +1,4 @@
+import { isIntonated } from './intonation.js';
 import { syncThemeColor } from './theme.js';
 import { CHROMATIC, IN_TUNE_ZONE, REFERENCE, TUNINGS, scalePosition } from './tuning.js';
 
@@ -17,7 +18,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'prompt', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
+  ['message', 'prompt', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'intonation', 'neck', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -72,6 +73,7 @@ function showStrings({ active, locked, done }) {
     const isDone = !shown.chromatic && done.has(string);
     button.classList.toggle('active', matches(string, active));
     button.classList.toggle('done', isDone);
+    button.querySelector('.offset')?.replaceChildren();
     button.setAttribute('aria-pressed', string === locked);
     if (shown.chromatic) return;
     button.setAttribute('aria-label', `String ${string.number}, ${noteName(string)}${isDone ? ', tuned' : ''}`);
@@ -99,11 +101,60 @@ export function showReference(hz) {
   el.referenceName.textContent = `${hz} Hz`;
 }
 
+export const onIntonation = (handler) => el.intonation.addEventListener('click', handler);
+
+let checking = false;
+function showPrompt() {
+  el.prompt.textContent = checking ? 'Play an open string' : shown.chromatic ? 'Play a note' : 'Play a string';
+}
+
+export function showMode(mode) {
+  checking = mode.checking;
+  document.body.classList.toggle('checking', checking);
+  el.intonation.setAttribute('aria-pressed', checking);
+  showPrompt();
+}
+
+const signed = (cents) => (cents > 0 ? `+${cents}` : String(cents).replace('-', '−'));
+const SPOKEN_SADDLE = { flat: 'flat. Move the saddle towards the neck', sharp: 'sharp. Move the saddle away from the neck' };
+
+/** step: open | fret | done; cents: scarto dall'ottava, se c'è. */
+export function showIntonation({ string, step, progress, cents, locked, results }) {
+  const done = step === 'done';
+  const good = cents !== null && isIntonated(cents);
+  const state = cents === null ? 'measuring' : good ? (done ? 'tuned' : 'ok') : cents < 0 ? 'flat' : 'sharp';
+  setState(string ? state : 'listening');
+  showNote(string);
+  if (cents !== null) moveNeedle(cents);
+
+  el.neck.dataset.step = step;
+  // Prima metà della corda: misura a vuoto; seconda: 12º tasto.
+  const travelled = { open: progress / 2, fret: 0.5 + progress / 2, done: 1 }[step];
+  el.neck.style.setProperty('--progress', Math.min(travelled, 1));
+
+  if (!string) setText(el.spoken, 'Play an open string');
+  else if (step === 'open') setText(el.spoken, `${noteName(string)}, open string`);
+  else if (step === 'fret') setText(el.spoken, `${noteName(string)}, now play the 12th fret`);
+  else setText(el.spoken, `${noteName(string)}, ${good ? 'intonation correct' : `${Math.abs(cents)} cents ${SPOKEN_SADDLE[state]}`}`);
+
+  shown.strings.forEach((s, i) => {
+    const button = buttons[i];
+    const result = results.get(s);
+    const known = result !== undefined;
+    button.classList.toggle('active', s === string);
+    button.classList.toggle('done', known && isIntonated(result));
+    button.querySelector('.offset').textContent = known && !isIntonated(result) ? signed(result) : '';
+    button.setAttribute('aria-pressed', s === locked);
+    button.setAttribute('aria-label', `String ${s.number}, ${noteName(s)}${known ? `, ${signed(result)} cents at the 12th fret` : ''}`);
+  });
+}
+
 export function showTuning(tuning) {
   shown = tuning;
+  el.intonation.hidden = Boolean(tuning.chromatic);
   shownNote = null;
   el.note.innerHTML = '';
-  el.prompt.textContent = tuning.chromatic ? 'Play a note' : 'Play a string';
+  showPrompt();
   el.strings.classList.toggle('chromatic', Boolean(tuning.chromatic));
   el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
   el.tuning.value = tuning.id;
@@ -111,7 +162,7 @@ export function showTuning(tuning) {
   buttons = tuning.strings.map((string) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.innerHTML = noteMarkup(string) + (tuning.chromatic ? '' : CHECK);
+    button.innerHTML = noteMarkup(string) + (tuning.chromatic ? '' : `${CHECK}<span class="offset"></span>`);
     if (tuning.chromatic) button.setAttribute('aria-label', string.letter + ACCIDENTALS[string.accidental].spoken);
     else button.style.setProperty('--gauge', `${string.number + 1}px`);
     return button;
@@ -146,8 +197,12 @@ export function showReading({ string, cents, state, locked, done }) {
   setState(state);
   showNote(string);
   setText(el.spoken, `${noteName(string)}, ${SPOKEN[state]}`);
+  moveNeedle(cents);
+  showStrings({ active: string, locked, done });
+}
+
+function moveNeedle(cents) {
   const position = scalePosition(cents);
   el.needle.style.transform = `translateX(${position * 50}%)`;
   el.gap.style.transform = `scaleX(${position})`;
-  showStrings({ active: string, locked, done });
 }

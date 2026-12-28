@@ -162,6 +162,9 @@ button { border: 0; border-radius: var(--radius-sharp); background: none; color:
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .tuning { flex: 1; min-width: 0; margin-inline: var(--space-3) var(--space-1); overflow: hidden; text-align: center; font-size: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.tuning span { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+#capoName { font-size: 14px; line-height: 18px; }
+#capoName:empty { display: none; }
 .sr-only:focus-visible + .marks .detents { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 .tools { display: flex; margin-right: -12px; }
@@ -300,10 +303,15 @@ body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-stat
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); }
 .segmented button { min-height: 45px; padding: 0 var(--space-2); font-size: 16px; font-weight: 500; white-space: nowrap; }
 .segmented [aria-pressed="true"] { background: var(--ink); color: var(--page); }
-/* A destra delle tacche, sopra l'ultima corda. L'area di tocco è di 48px, il fondo di 40. */
-.tone { position: absolute; z-index: 1; right: 0; display: grid; place-items: center; width: 48px; height: 48px; padding: 4px; background-clip: content-box; transition: opacity var(--duration-micro); }
-.tone[aria-pressed="true"] { background-color: var(--ink); color: var(--page); }
-.checking .tone { visibility: hidden; }
+/* Ai lati delle tacche, sopra la prima e l'ultima corda. L'area di tocco è di 48px, il fondo di 40. */
+.side { position: absolute; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 4px; background-clip: content-box; transition: opacity var(--duration-micro); }
+.tone { right: 0; }
+.capo { left: 0; }
+.side:is([aria-pressed="true"], .on) { background-color: var(--ink); color: var(--page); }
+.capo .bar { stroke-width: 3.5; }
+.capo.on .icon { display: none; }
+.capo span { font: 600 18px/1 var(--font-text); }
+.checking .side, .chromatic .capo { visibility: hidden; }
 button:disabled { opacity: 0.4; cursor: default; }
 /* Durante il tono la scala non misura nulla: si fa da parte. */
 .scale { transition: opacity var(--duration-base) var(--ease-soft-out); }
@@ -331,7 +339,7 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 .blade.chosen path { fill: var(--ink); stroke: var(--ink); }
 .blade.chosen text { fill: var(--page); }
 .meter, .drum { transition: opacity var(--duration-micro); }
-body.fanned :is(.meter, .drum, .tone) { opacity: 0.25; }
+body.fanned :is(.meter, .drum, .side) { opacity: 0.25; }
 
 .strings.ghost { position: absolute; inset: 0 0 auto; }
 
@@ -375,7 +383,7 @@ body[data-state="complete"] .prompt { font-size: 44px; }
 body[data-state="complete"] .display { grid-template-rows: auto auto; align-content: center; gap: var(--space-3); }
 body[data-state="complete"] .tuning-name { grid-row: 1 / -1; }
 #checkIntonation { grid-row: 2; min-height: 48px; padding: 0 var(--space-4); pointer-events: auto; }
-body:not([data-state="complete"]) #checkIntonation { display: none; }
+body:is(:not([data-state="complete"]), .capoed) #checkIntonation { display: none; }
 @keyframes pop { from { transform: scale(0.5); opacity: 0; } }
 
 /* Pannello dal basso, a portata di pollice. Fuori da main, usa i colori del tema. */
@@ -416,6 +424,20 @@ h2 { font: 400 28px/1.2 var(--font-display); }
 .entry { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 64px; padding: var(--space-3) 0 0; border-top: 1px solid var(--quiet); border-radius: 0; text-align: left; font-size: 16px; line-height: 1.4; }
 .entry strong { display: block; font-weight: 500; }
 .entry strong + span { color: var(--text-muted); }
+.choices { padding: 0; margin-top: calc(-1 * var(--space-2)); list-style: none; font-size: 16px; }
+.choices label { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; font-weight: 500; }
+.choices input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.choices .notes { margin-left: auto; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.choices li + li { border-top: 1px solid color-mix(in srgb, var(--quiet) 35%, transparent); }
+
+/* Manico visto di fronte: capotasto a sinistra, sei corde, un pulsante per tasto. */
+.frets { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); padding-bottom: var(--space-2); }
+.frets button { position: relative; height: 136px; padding: 0; display: grid; align-items: end; justify-items: center; font-weight: 500; line-height: 32px; }
+.frets button::before { content: ""; position: absolute; inset: 0 0 36px; border-right: 1.5px solid var(--quiet); background: repeating-linear-gradient(transparent 0 7.5px, var(--quiet) 7.5px 9px, transparent 9px 16.5px); }
+.frets button:first-child::before { border-right: 5px solid var(--ink); }
+.frets button::after { content: ""; position: absolute; top: -4px; bottom: 32px; width: 14px; border-radius: 7px; }
+.frets [aria-pressed="true"] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.frets [aria-pressed="true"]:not(:first-child)::after { background: var(--signal, var(--ink)); }
 .stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); text-align: center; }
 .stepper button { display: grid; place-items: center; height: 53px; touch-action: manipulation; }
 .stepper button:active { background: var(--ink); color: var(--page); }

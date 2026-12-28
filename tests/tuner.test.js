@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
 import {
-  CHROMATIC, convertTarget, nearestNote, pickTarget, TUNINGS, PitchSmoother, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, scalePosition, toStandard,
+  CAPO_FRETS, CHROMATIC, convertTarget, nearestNote, pickTarget, TUNINGS, PitchSmoother, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, scalePosition, toStandard, visibleTunings, withCapo,
 } from '../js/tuning.js';
 
 const SIZE = 4096;
@@ -200,4 +200,34 @@ test('Chromatic: blocco per nome, isteresi e cambio di accordatura', () => {
   assert.equal(pickTarget(between, { tuning }).letter + pickTarget(between, { tuning }).accidental, 'A♯');
   assert.equal(convertTarget(STRINGS[1], tuning), nearestNote(110));
   assert.equal(convertTarget(nearestNote(110), TUNINGS[0]), STRINGS[1]);
+});
+
+test('il capotasto alza ogni corda di un semitono per tasto', () => {
+  const [standard] = TUNINGS;
+  const name = (s) => s.letter + s.accidental + s.octave;
+  assert.equal(withCapo(standard, 0), standard);
+  assert.equal(withCapo(CHROMATIC, 3), CHROMATIC);
+  assert.deepEqual(withCapo(standard, 2).strings.map(name), ['F♯2', 'B2', 'E3', 'A3', 'C♯4', 'F♯4']);
+  for (const tuning of TUNINGS) {
+    for (let fret = 1; fret <= CAPO_FRETS; fret++) {
+      const raised = withCapo(tuning, fret);
+      raised.strings.forEach((s, i) => {
+        const open = tuning.strings[i];
+        assert.equal(s.number, open.number);
+        assert.ok(Math.abs(centsBetween(s.freq, open.freq) - fret * 100) < 0.01);
+        const freq = fromStandard(s.freq, 466);
+        const hit = detectPitch(pluck(freq, 48000, { fundamental: 0.1 }), 48000, raised.maxFreq);
+        assert.ok(hit && Math.abs(centsBetween(hit.freq, freq)) < 1.5, name(s));
+      });
+    }
+  }
+});
+
+test('le accordature tolte non si mostrano, ma ne resta sempre almeno una', () => {
+  const all = [...TUNINGS, CHROMATIC];
+  const ids = (hidden) => visibleTunings(hidden).map((t) => t.id);
+  assert.equal(visibleTunings(null).length, all.length);
+  assert.deepEqual(ids(all.slice(1).map((t) => t.id).join(',')), ['standard']);
+  assert.equal(ids('drop-d,boh').includes('drop-d'), false);
+  assert.equal(ids(all.map((t) => t.id).join(',')).length, all.length);
 });

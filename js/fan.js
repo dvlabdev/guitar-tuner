@@ -21,7 +21,7 @@ function create(tag, attributes, text = '') {
 
 export class Fan {
   #host;
-  #names;
+  #names = [];
   #svg = null;
   #pivot = null; // { x, y } nello schermo
   #start = null;
@@ -29,8 +29,11 @@ export class Fan {
   #blades = [];
   #chosen = null;
 
-  constructor(host, names) {
+  constructor(host) {
     this.#host = host;
+  }
+
+  set names(names) {
     this.#names = names;
   }
 

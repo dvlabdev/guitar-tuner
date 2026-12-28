@@ -2,7 +2,7 @@ import { createDial } from './dial.js';
 import { Fan } from './fan.js';
 import { isIntonated } from './intonation.js';
 import { syncThemeColor } from './theme.js';
-import { CHROMATIC, IN_TUNE_ZONE, TUNINGS, scalePosition } from './tuning.js';
+import { IN_TUNE_ZONE, scalePosition, withCapo } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
 const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
@@ -20,7 +20,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['main', 'message', 'prompt', 'passing', 'drum', 'detents', 'start', 'startTone', 'mic', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'openSettings', 'checkIntonation', 'openIntonation', 'intonationHint', 'leaveIntonation', 'neck', 'tuning', 'tuningName'].map((id) => [id, $(id)])
+  ['main', 'message', 'prompt', 'passing', 'drum', 'detents', 'start', 'startTone', 'mic', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'openSettings', 'checkIntonation', 'openIntonation', 'intonationHint', 'leaveIntonation', 'neck', 'tuning', 'tuningName', 'capoName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -33,7 +33,9 @@ for (const cents of TICKS.flatMap((c) => (c ? [-c, c] : [c]))) {
 }
 
 
-let shown = { strings: [] }; // accordatura mostrata
+let shown = { strings: [] }; // accordatura mostrata, con le note del capotasto
+let capo = 0;
+let dial = []; // accordature nella ghiera e nel ventaglio
 let buttons = []; // una corda, o una delle 12 note, per pulsante
 let shownNote = null;
 
@@ -84,7 +86,7 @@ export function onTone(handler) {
   el.tone.addEventListener('click', handler);
   el.startTone.addEventListener('click', handler);
 }
-export const onTuning = (handler) => el.tuning.addEventListener('input', () => handler(DIAL[el.tuning.value].id));
+export const onTuning = (handler) => el.tuning.addEventListener('input', () => handler(dial[el.tuning.value].id));
 
 export function onMode(handler) {
   el.checkIntonation.addEventListener('click', () => handler(true));
@@ -100,7 +102,10 @@ function showPrompt() {
   el.prompt.textContent = checking ? 'Play an open string' : shown.chromatic ? 'Play a note' : 'Play a string';
 }
 
-const showTitle = () => { el.tuningName.textContent = checking ? 'Intonation' : shown.name; };
+function showTitle() {
+  el.tuningName.textContent = checking ? 'Intonation' : shown.name;
+  el.capoName.textContent = capo ? `Capo ${capo}` : '';
+}
 
 export function showMode(mode) {
   checking = mode.checking;
@@ -167,12 +172,10 @@ function fillFace(list, tuning) {
   return faceButtons;
 }
 
-const DIAL = [...TUNINGS, CHROMATIC];
-el.tuning.max = DIAL.length - 1;
-el.detents.append(...DIAL.map(() => document.createElement('i')));
+const position = ({ id }) => dial.findIndex((tuning) => tuning.id === id);
 const tuningAt = (offset) => {
-  const index = DIAL.indexOf(shown) + offset;
-  return DIAL[((index % DIAL.length) + DIAL.length) % DIAL.length];
+  const index = position(shown) + offset;
+  return dial[((index % dial.length) + dial.length) % dial.length];
 };
 function markDetent(index) {
   [...el.detents.children].forEach((mark, i) => mark.classList.toggle('current', i === index));
@@ -180,7 +183,15 @@ function markDetent(index) {
 
 const NAME_MS = 900; // quanto resta il nome dopo lo scatto
 let nameTimer = 0;
-const fan = new Fan(el.main, DIAL.map((tuning) => tuning.name));
+const fan = new Fan(el.main);
+
+/** Accordature tra cui scorrere; subito dopo va richiamata showTuning. */
+export function setDial(tunings) {
+  dial = tunings;
+  el.tuning.max = dial.length - 1;
+  el.detents.replaceChildren(...dial.map(() => document.createElement('i')));
+  fan.names = dial.map((tuning) => tuning.name);
+}
 
 /** Mostra in grande l'accordatura su cui ci si trova, con uno scatto a ogni cambio. */
 function announce(tuning) {
@@ -189,12 +200,12 @@ function announce(tuning) {
   if (classList.contains('passing') && el.passing.textContent !== tuning.name) navigator.vibrate?.(8);
   classList.add('passing');
   el.passing.textContent = tuning.name;
-  markDetent(DIAL.indexOf(tuning));
+  markDetent(position(tuning));
 }
 
 function choose(tuning, handler) {
   nameTimer = setTimeout(() => document.body.classList.remove('passing'), NAME_MS);
-  if (tuning !== shown) handler(tuning.id);
+  if (tuning.id !== shown.id) handler(tuning.id);
 }
 
 export function onTurn(handler) {
@@ -202,7 +213,7 @@ export function onTurn(handler) {
     makeFace(offset) {
       const face = document.createElement('ol');
       face.className = 'strings';
-      fillFace(face, tuningAt(offset));
+      fillFace(face, withCapo(tuningAt(offset), capo));
       return face;
     },
     onPass: (offset) => announce(tuningAt(offset)),
@@ -210,32 +221,37 @@ export function onTurn(handler) {
     onHold(x, y) {
       navigator.vibrate?.(15);
       document.body.classList.add('fanned');
-      fan.open(el.drum.getBoundingClientRect(), DIAL.indexOf(shown), { x, y });
+      fan.open(el.drum.getBoundingClientRect(), position(shown), { x, y });
     },
-    onHoldMove: (x, y) => announce(DIAL[fan.move(x, y)] ?? shown),
+    onHoldMove: (x, y) => announce(dial[fan.move(x, y)] ?? shown),
     onHoldEnd(cancelled) {
       const chosen = fan.close();
       document.body.classList.remove('fanned');
-      const tuning = (!cancelled && DIAL[chosen]) || shown;
+      const tuning = (!cancelled && dial[chosen]) || shown;
       announce(tuning);
       choose(tuning, handler);
     },
   });
 }
 
-export function showTuning(tuning) {
+/** tuning ha già le note del capotasto, al tasto fret. */
+export function showTuning(tuning, fret) {
   shown = tuning;
-  el.openIntonation.disabled = Boolean(tuning.chromatic);
-  el.intonationHint.textContent = tuning.chromatic ? 'Not available in Chromatic' : 'Compare each open string with its 12th fret';
+  capo = tuning.chromatic ? 0 : fret;
+  document.body.classList.toggle('capoed', capo > 0);
+  document.body.classList.toggle('chromatic', Boolean(tuning.chromatic));
+  // L'intonazione si misura sulla corda intera.
+  el.openIntonation.disabled = Boolean(tuning.chromatic) || capo > 0;
+  el.intonationHint.textContent = tuning.chromatic ? 'Not available in Chromatic' : capo ? 'Remove the capo first' : 'Compare each open string with its 12th fret';
   shownNote = null;
   el.note.innerHTML = '';
   showPrompt();
   el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
-  el.tuning.value = DIAL.indexOf(tuning);
+  el.tuning.value = position(tuning);
   el.tuning.setAttribute('aria-valuetext', tuning.name);
   showTitle();
   buttons = fillFace(el.strings, tuning);
-  markDetent(DIAL.indexOf(tuning));
+  markDetent(position(tuning));
 }
 
 export function showStart(message) {

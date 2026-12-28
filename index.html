@@ -27,7 +27,7 @@
   <main id="main">
     <header>
       <button class="logo" id="openAbout" type="button" aria-label="DvLab, about this app" aria-haspopup="dialog"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></button>
-      <p class="tuning" id="tuningName">Standard</p>
+      <p class="tuning"><span id="tuningName">Standard</span><span id="capoName"></span></p>
       <div class="tools">
         <button id="openSettings" type="button" aria-label="Settings" aria-haspopup="dialog">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9M13 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>
@@ -83,8 +83,12 @@
         <!-- La ghiera per tastiera e lettori di schermo -->
         <input class="sr-only" id="tuning" type="range" min="0" step="1" aria-label="Tuning">
         <div class="marks">
+          <button class="side capo" id="openCapo" type="button" aria-label="Capo" aria-haspopup="dialog">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M12 4v16M17 4v16"/><path class="bar" d="M4 10h16"/></svg>
+            <span id="capoFret"></span>
+          </button>
           <div class="detents" id="detents" aria-hidden="true"></div>
-          <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
+          <button class="side tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
           </button>
         </div>
@@ -120,10 +124,34 @@
           <button type="button" data-choice="dark">Dark</button>
         </div>
       </div>
+      <button class="entry" id="openTunings" type="button" aria-haspopup="dialog">
+        <span><strong>Tunings</strong><span id="tuningsHint"></span></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
       <button class="entry" id="openIntonation" type="button">
         <span><strong>Check intonation</strong><span id="intonationHint"></span></span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
+    </div>
+  </dialog>
+
+  <dialog id="tunings" aria-labelledby="tuningsTitle">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="tuningsTitle">Tunings</h2>
+        <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <ul class="choices" id="tuningChoices"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="capo" aria-labelledby="capoTitle">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="capoTitle">Capo</h2>
+        <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="frets" id="frets" role="group" aria-labelledby="capoTitle"></div>
     </div>
   </dialog>
 

@@ -1,3 +1,5 @@
+import { MAX_FREQ } from './pitch.js';
+
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const ACCIDENTALS = { '♭': -1, '': 0, '♯': 1 };
 const A4_FREQ = 440;
@@ -64,6 +66,29 @@ export const CHROMATIC = {
   strings: Array.from({ length: 12 }, (_, i) => getNote(48 + i)),
 };
 const STICKY = 60; // cents: a metà fra due note resta su quella già mostrata
+
+export const CAPO_FRETS = 7;
+
+/** Le note che si sentono col capotasto: ogni corda sale di un semitono per tasto. */
+export function withCapo(tuning, fret) {
+  if (!fret || tuning.chromatic) return tuning;
+  return {
+    ...tuning,
+    maxFreq: MAX_FREQ * 2 ** (fret / 12), // sale anche il limite della ricerca
+    strings: tuning.strings.map(({ number, freq }) => {
+      const { letter, accidental, octave } = nearestNote(freq * 2 ** (fret / 12));
+      return getString(number, letter + accidental + octave);
+    }),
+  };
+}
+
+/** Accordature da mostrare nella ghiera, dato l'elenco salvato di quelle tolte: ne resta sempre almeno una. */
+export function visibleTunings(hidden) {
+  const ids = (hidden ?? '').split(',');
+  const all = [...TUNINGS, CHROMATIC];
+  const visible = all.filter(({ id }) => !ids.includes(id));
+  return visible.length ? visible : all;
+}
 
 /** Sceglie su quale corda o nota misurare lo scarto. */
 export function pickTarget(freq, { tuning, locked, previous }) {

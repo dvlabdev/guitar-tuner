@@ -1,4 +1,5 @@
 import { Microphone } from './audio.js';
+import { onCapo, showCapo } from './capo.js';
 import { INTONATION_MAX_FREQ, IntonationCheck } from './intonation.js';
 import { follow, soundLevel } from './level.js';
 import { detectPitch } from './pitch.js';
@@ -6,12 +7,13 @@ import { onReference, showReference } from './settings.js';
 import { load, save } from './storage.js';
 import { Tone } from './tone.js';
 import {
-  CHROMATIC, PitchSmoother, TUNINGS, TuningJudge, centsBetween, convertTarget, fromStandard, nearestNote,
-  parseReference, pickTarget, toStandard,
+  PitchSmoother, TuningJudge, centsBetween, convertTarget, fromStandard, nearestNote,
+  parseReference, pickTarget, toStandard, visibleTunings, withCapo,
 } from './tuning.js';
+import { onVisible, showVisible } from './tunings.js';
 import {
   onMic, onMode, onStart, onString, onTone, onTuning, onTurn,
-  showComplete, showIntonation, showLevel, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
+  setDial, showComplete, showIntonation, showLevel, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
 } from './ui.js';
 import { keepUpdated } from './update.js';
 
@@ -34,8 +36,11 @@ const smoother = new PitchSmoother();
 let judge = new TuningJudge();
 let check = new IntonationCheck();
 let checking = false; // controllo dell'intonazione al posto dell'accordatura
-const findTuning = (id) => [...TUNINGS, CHROMATIC].find((t) => t.id === id) ?? TUNINGS[0];
-let tuning = findTuning(load('tuning'));
+let visible = visibleTunings(load('hiddenTunings')); // accordature nella ghiera
+const findTuning = (id) => visible.find((t) => t.id === id) ?? visible[0];
+let open = findTuning(load('tuning')); // accordatura delle corde a vuoto
+let capo = 0; // non si salva: dimenticato attivo, farebbe accordare alle note sbagliate
+let tuning = open; // note da cercare, capotasto compreso
 let reference = parseReference(load('reference')); // La di riferimento in Hz
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
 let current = null; // ultima corda riconosciuta o ascoltata
@@ -199,17 +204,40 @@ function letScreenSleep() {
   wakeLock = null;
 }
 
-showTuning(tuning);
-function changeTuning(id) {
-  tuning = findTuning(id);
-  save('tuning', id);
+setDial(visible);
+showVisible(visible);
+showTuning(tuning, capo);
+showCapo(capo);
+
+/** Ricalcola le note da cercare dopo un cambio di accordatura o di capotasto. */
+function retune() {
+  tuning = withCapo(open, capo);
   if (!tuning.strings.includes(locked)) locked = null;
   if (tuning.chromatic) setChecking(false); // senza corde non c'è 12º tasto
-  showTuning(tuning);
+  showTuning(tuning, capo);
   if (current) current = convertTarget(current, tuning);
   if (playing) playTone(convertTarget(playing, tuning));
   else if (status === 'on') rest();
 }
+function changeTuning(id) {
+  open = findTuning(id);
+  save('tuning', open.id);
+  retune();
+}
+onVisible((hidden) => {
+  save('hiddenTunings', hidden);
+  visible = visibleTunings(hidden);
+  setDial(visible);
+  showVisible(visible);
+  changeTuning(open.id); // se è stata tolta, si passa alla prima
+});
+onCapo((fret) => {
+  if (fret === capo) return;
+  capo = fret;
+  showCapo(capo);
+  judge = new TuningJudge(); // le corde vanno ricontrollate
+  retune();
+});
 onTuning(changeTuning);
 onTurn(changeTuning);
 showReference(reference);
@@ -282,6 +310,6 @@ navigator.permissions
   .catch(() => {});
 
 // Si può ricaricare se non si sta suonando e non c'è nulla da perdere.
-const isIdle = () => !playing && !reading && !checking && !locked && status !== 'starting'
+const isIdle = () => !playing && !reading && !checking && !locked && !capo && status !== 'starting'
   && judge.done.size === 0 && check.results.size === 0;
 if ('serviceWorker' in navigator) keepUpdated(isIdle).catch(console.error);

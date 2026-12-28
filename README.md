@@ -3,6 +3,8 @@
 An installable web app for tuning a guitar: standard, drop D, double drop D, drop C,
 half and full step down, DADGAD, open D, open E and open G.
 Swipe the notes sideways to change tuning, or swipe slightly and hold to pick one from a fan.
+The settings choose which tunings appear there.
+With a capo set, notes and reference tones move up to the pitch you hear.
 Chromatic mode recognises any note on the neck.
 The reference pitch can be set from A = 415 to 466 Hz.
 The intonation check compares each open string with its 12th fret and shows which way to move the saddle. It is offered once every string is in tune, and is always in the settings.
@@ -34,6 +36,8 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/storage.js`: saved preferences
 - `js/dial.js`: swipe to change tuning
 - `js/fan.js`: swipe and hold to pick a tuning
+- `js/tunings.js`: choice of the tunings to show
+- `js/capo.js`: capo panel
 - `js/panel.js`: bottom panels and About
 - `js/settings.js`: settings panel
 - `js/theme.js`: light and dark theme

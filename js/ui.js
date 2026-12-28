@@ -20,7 +20,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['main', 'message', 'prompt', 'passing', 'drum', 'detents', 'start', 'startTone', 'mic', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tune', 'intonation', 'neck', 'tuning', 'tuningName'].map((id) => [id, $(id)])
+  ['main', 'message', 'prompt', 'passing', 'drum', 'detents', 'start', 'startTone', 'mic', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'openSettings', 'checkIntonation', 'openIntonation', 'intonationHint', 'leaveIntonation', 'neck', 'tuning', 'tuningName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -87,8 +87,12 @@ export function onTone(handler) {
 export const onTuning = (handler) => el.tuning.addEventListener('input', () => handler(DIAL[el.tuning.value].id));
 
 export function onMode(handler) {
-  el.tune.addEventListener('click', () => handler(false));
-  el.intonation.addEventListener('click', () => handler(true));
+  el.checkIntonation.addEventListener('click', () => handler(true));
+  el.openIntonation.addEventListener('click', () => {
+    el.openIntonation.closest('dialog').close();
+    handler(true);
+  });
+  el.leaveIntonation.addEventListener('click', () => handler(false));
 }
 
 let checking = false;
@@ -96,12 +100,16 @@ function showPrompt() {
   el.prompt.textContent = checking ? 'Play an open string' : shown.chromatic ? 'Play a note' : 'Play a string';
 }
 
+const showTitle = () => { el.tuningName.textContent = checking ? 'Intonation' : shown.name; };
+
 export function showMode(mode) {
   checking = mode.checking;
   document.body.classList.toggle('checking', checking);
-  el.tune.setAttribute('aria-pressed', !checking);
-  el.intonation.setAttribute('aria-pressed', checking);
-  el.tone.disabled = checking;
+  // Durante il controllo in alto resta solo la X, per tornare ad accordare.
+  el.openSettings.hidden = el.mic.hidden = checking;
+  el.leaveIntonation.hidden = !checking;
+  if (checking) el.leaveIntonation.focus();
+  showTitle();
   showPrompt();
 }
 
@@ -217,14 +225,15 @@ export function onTurn(handler) {
 
 export function showTuning(tuning) {
   shown = tuning;
-  el.intonation.disabled = Boolean(tuning.chromatic);
+  el.openIntonation.disabled = Boolean(tuning.chromatic);
+  el.intonationHint.textContent = tuning.chromatic ? 'Not available in Chromatic' : 'Compare each open string with its 12th fret';
   shownNote = null;
   el.note.innerHTML = '';
   showPrompt();
   el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
   el.tuning.value = DIAL.indexOf(tuning);
   el.tuning.setAttribute('aria-valuetext', tuning.name);
-  el.tuningName.textContent = tuning.name;
+  showTitle();
   buttons = fillFace(el.strings, tuning);
   markDetent(DIAL.indexOf(tuning));
 }

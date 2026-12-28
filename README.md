@@ -5,7 +5,7 @@ half and full step down, DADGAD, open D, open E and open G.
 Swipe the notes sideways to change tuning, or swipe slightly and hold to pick one from a fan.
 Chromatic mode recognises any note on the neck.
 The reference pitch can be set from A = 415 to 466 Hz.
-The intonation check compares each open string with its 12th fret and shows which way to move the saddle.
+The intonation check compares each open string with its 12th fret and shows which way to move the saddle. It is offered once every string is in tune, and is always in the settings.
 Audio is analysed on the device and is never recorded or sent anywhere.
 
 **App:** https://dvlabdev.github.io/guitar-tuner/

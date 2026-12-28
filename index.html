@@ -36,6 +36,9 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
           <svg class="icon slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/></svg>
         </button>
+        <button id="leaveIntonation" type="button" aria-label="Back to tuning" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
       </div>
     </header>
 
@@ -49,10 +52,11 @@
     </section>
 
     <section class="tuner">
-      <div class="display" aria-hidden="true">
-        <p class="note" id="note"></p>
-        <p class="prompt" id="prompt">Play a string</p>
-        <p class="tuning-name" id="passing"></p>
+      <div class="display">
+        <p class="note" id="note" aria-hidden="true"></p>
+        <p class="prompt" id="prompt" aria-hidden="true">Play a string</p>
+        <button class="secondary" id="checkIntonation" type="button">Check intonation</button>
+        <p class="tuning-name" id="passing" aria-hidden="true"></p>
       </div>
 
       <div class="neck" id="neck" aria-hidden="true">
@@ -73,21 +77,17 @@
           <svg class="icon end flat" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v17c4-2 8-5 8-8.5c0-3-4.5-3.5-8 0"/></svg>
           <svg class="icon end sharp" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v17M15 3v17M5.5 10l13-3M5.5 17l13-3"/></svg>
         </div>
-        <div class="controls">
-          <div class="segmented" role="group" aria-label="Mode">
-            <button id="tune" type="button" aria-pressed="true">Tune</button>
-            <button id="intonation" type="button" aria-pressed="false">Intonation</button>
-          </div>
-          <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
-          </button>
-        </div>
       </div>
 
       <div>
         <!-- La ghiera per tastiera e lettori di schermo -->
         <input class="sr-only" id="tuning" type="range" min="0" step="1" aria-label="Tuning">
-        <div class="detents" id="detents" aria-hidden="true"></div>
+        <div class="marks">
+          <div class="detents" id="detents" aria-hidden="true"></div>
+          <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
+          </button>
+        </div>
         <div class="drum" id="drum">
           <div class="cylinder">
             <ol class="strings" id="strings" aria-label="Strings, lowest to highest. Tap one to lock it."></ol>
@@ -120,6 +120,10 @@
           <button type="button" data-choice="dark">Dark</button>
         </div>
       </div>
+      <button class="entry" id="openIntonation" type="button">
+        <span><strong>Check intonation</strong><span id="intonationHint"></span></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
     </div>
   </dialog>
 

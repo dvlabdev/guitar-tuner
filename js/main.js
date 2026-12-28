@@ -222,6 +222,7 @@ onReference((hz) => {
   else if (status === 'on') rest();
 });
 onTone(() => {
+  if (checking) setChecking(false); // dalla schermata iniziale, a microfono scollegato
   if (playing) stopTone();
   else playTone(locked ?? current ?? (tuning.chromatic ? nearestNote(440) : tuning.strings[0]));
 });

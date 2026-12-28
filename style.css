@@ -258,7 +258,7 @@ body[data-state="flat"] .neck[data-step="done"] .left, body[data-state="sharp"] 
   background: color-mix(in srgb, var(--zone) var(--zone-fill), var(--page));
   border-inline: 1px solid var(--zone);
 }
-.tick { position: absolute; bottom: 0; width: 1px; height: 16%; margin-left: -0.5px; background: var(--quiet); }
+.tick { position: absolute; bottom: 0; width: 1px; height: 16%; margin-left: -0.5px; background: var(--quiet); transform: scaleY(calc(1 + 2 * var(--level, 0))); transform-origin: bottom; transition: transform 80ms linear; }
 .tick.major { height: 32%; }
 
 /* Fascia tra il centro e l'ago: più è larga, più la corda è lontana. */

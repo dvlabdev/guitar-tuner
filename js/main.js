@@ -1,5 +1,6 @@
 import { Microphone } from './audio.js';
 import { INTONATION_MAX_FREQ, IntonationCheck } from './intonation.js';
+import { follow, soundLevel } from './level.js';
 import { detectPitch } from './pitch.js';
 import { onReference, showReference } from './settings.js';
 import { load, save } from './storage.js';
@@ -10,7 +11,7 @@ import {
 } from './tuning.js';
 import {
   onMic, onMode, onStart, onString, onTone, onTuning, onTurn,
-  showComplete, showIntonation, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
+  showComplete, showIntonation, showLevel, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
 } from './ui.js';
 import { keepUpdated } from './update.js';
 
@@ -45,6 +46,7 @@ let resumeOnReturn = false;
 let timer = 0;
 let lastHeard = 0;
 let reading = false;
+let level = 0; // volume mostrato mentre si aspetta una nota
 let wakeLock = null;
 
 async function start({ automatic = false } = {}) {
@@ -76,6 +78,7 @@ async function start({ automatic = false } = {}) {
 function stop(message = INVITE) {
   if (status !== 'on') return;
   status = 'off';
+  meter(null);
   showMic(false);
   clearInterval(timer);
   silence();
@@ -114,6 +117,7 @@ function setChecking(on) {
 function playTone(string) {
   if (!playing) keepScreenOn();
   playing = current = string;
+  meter(null);
   tone.play(fromStandard(string.freq, reference));
   showTone({ string, locked, done: judge.done });
 }
@@ -134,6 +138,12 @@ function stopTone() {
   rest();
 }
 
+/** Aggiorna il livello del microfono; null quando non si sta aspettando una nota. */
+function meter(samples) {
+  level = samples ? follow(level, soundLevel(samples)) : 0;
+  showLevel(level);
+}
+
 function tick() {
   const now = performance.now();
   // Mentre suona il tono non si ascolta: l'app sentirebbe se stessa.
@@ -142,11 +152,14 @@ function tick() {
     checkIntonation(now);
     return;
   }
-  const hit = detectPitch(mic.read(), mic.sampleRate, tuning.maxFreq);
+  const samples = mic.read();
+  const hit = detectPitch(samples, mic.sampleRate, tuning.maxFreq);
   if (!hit) {
+    meter(reading ? null : samples);
     if (reading && now - lastHeard > HOLD_MS) rest();
     return;
   }
+  meter(null);
   const previous = reading ? current : null;
   reading = true;
   lastHeard = now;
@@ -159,11 +172,13 @@ function tick() {
 }
 
 function checkIntonation(now) {
-  const hit = detectPitch(mic.read(), mic.sampleRate, INTONATION_MAX_FREQ);
+  const samples = mic.read();
+  const hit = detectPitch(samples, mic.sampleRate, INTONATION_MAX_FREQ);
   if (now - lastHeard > GAP_MS) smoother.reset();
   if (hit) lastHeard = now;
   const freq = hit && toStandard(smoother.push(hit.freq), reference);
   const view = check.update(freq, now, { strings: tuning.strings, locked });
+  meter(view.string ? null : samples);
   current = view.string ?? current;
   showIntonation({ ...view, locked, results: check.results });
 }

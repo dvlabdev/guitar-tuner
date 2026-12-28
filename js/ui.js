@@ -252,6 +252,9 @@ export function showComplete({ locked, done }) {
   showStrings({ active: null, locked, done });
 }
 
+/** Le tacche della scala si alzano con il suono: level va da 0 a 1. */
+export const showLevel = (level) => el.scale.style.setProperty('--level', level.toFixed(3));
+
 export function showTone({ string, locked, done }) {
   setState('tone');
   showNote(string);

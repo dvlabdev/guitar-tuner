@@ -28,6 +28,7 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale
 - `js/intonation.js`: intonation check at the 12th fret
 - `js/audio.js`: microphone
+- `js/level.js`: microphone level shown while waiting
 - `js/tone.js`: reference tone
 - `js/storage.js`: saved preferences
 - `js/dial.js`: swipe to change tuning

@@ -35,7 +35,28 @@
   --signal: var(--accent-primary);
   --brand: var(--accent-primary);
   --zone: var(--color-success);
+  --zone-fill: 18%;
+  --button: var(--color-terracotta);
+  --button-hover: var(--color-terracotta-hover);
+  --button-active: var(--color-terracotta-active);
+  --button-text: var(--color-sand);
   color-scheme: light;
+}
+
+/* Palette Ink del DvLab Design System */
+:root[data-theme="dark"] {
+  --surface-page: #161e27;
+  --text-heading: var(--color-sand);
+  --text-muted: #8fa0ae;
+  --text-faint: #8fa0ae;
+  --text-disabled: #5e7183;
+  --accent-primary: #c97a5e;
+  --zone-fill: 36%;
+  --button: var(--accent-primary);
+  --button-hover: var(--color-terracotta);
+  --button-active: var(--color-terracotta);
+  --button-text: #0f161d;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -57,6 +78,7 @@ body[data-state="tuned"] {
   --signal: var(--color-sand);
   --brand: var(--color-sand);
   --zone: var(--color-sand);
+  --zone-fill: 18%;
 }
 
 /* Grana del marchio: 4,5% in multiply su tutta l'interfaccia. */
@@ -114,10 +136,12 @@ header { display: flex; align-items: center; justify-content: space-between; min
 button { border: 0; border-radius: var(--radius-sharp); background: none; color: inherit; font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.stop { display: grid; place-items: center; width: 48px; height: 48px; margin-right: -12px; }
+.tools { display: flex; margin-right: -12px; }
+.tools button { display: grid; place-items: center; width: 48px; height: 48px; }
+:root[data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
 
 /* Schermata iniziale o strumento: mai insieme. */
-body[data-state="off"] :is(.tuner, .stop), body:not([data-state="off"]) .start { display: none; }
+body[data-state="off"] :is(.tuner, .tools .stop), body:not([data-state="off"]) .start { display: none; }
 
 .start { flex: 1; display: flex; flex-direction: column; padding-top: var(--space-6); }
 h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
@@ -131,13 +155,13 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
   min-height: 56px;
   margin-top: auto;
   padding: 12px 28px;
-  background: var(--accent-primary);
-  color: var(--color-sand);
+  background: var(--button);
+  color: var(--button-text);
   font-weight: 600;
   transition: background-color var(--duration-base) var(--ease-soft-out);
 }
-@media (hover: hover) { .primary:hover { background: var(--color-terracotta-hover); } }
-.primary:active { background: var(--color-terracotta-active); }
+@media (hover: hover) { .primary:hover { background: var(--button-hover); } }
+.primary:active { background: var(--button-active); }
 
 .tuner { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(12px, 3vh, 32px); }
 
@@ -152,7 +176,7 @@ body[data-state="listening"] .note { color: var(--text-disabled); }
 .scale { position: relative; flex: 1; border-bottom: 1px solid var(--quiet); }
 .zone, .gap, .needle { position: absolute; inset: 0; }
 .zone {
-  background: color-mix(in srgb, var(--zone) 18%, var(--page));
+  background: color-mix(in srgb, var(--zone) var(--zone-fill), var(--page));
   border-inline: 1px solid var(--zone);
 }
 .tick { position: absolute; bottom: 0; width: 1px; height: 16%; margin-left: -0.5px; background: var(--quiet); }

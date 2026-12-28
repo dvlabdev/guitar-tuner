@@ -22,5 +22,6 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/pitch.js`: pitch detection (McLeod Pitch Method)
 - `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale
 - `js/audio.js`: microphone
+- `js/theme.js`: light and dark theme
 - `js/ui.js`, `js/main.js`: interface and main loop
 - `sw.js`: offline support

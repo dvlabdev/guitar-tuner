@@ -1,3 +1,4 @@
+import { syncThemeColor } from './theme.js';
 import { IN_TUNE_ZONE, STRINGS, scalePosition } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
@@ -9,7 +10,6 @@ const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
   ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken'].map((id) => [id, $(id)])
 );
-const themeColor = document.querySelector('meta[name="theme-color"]');
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
 el.zone.style.left = el.zone.style.right = `${50 - halfZone}%`;
@@ -39,9 +39,7 @@ function setText(node, text) {
 function setState(state) {
   if (document.body.dataset.state === state) return;
   document.body.dataset.state = state;
-  // La barra di stato di Android segue il colore della pagina.
-  const token = state === 'tuned' ? '--color-success' : '--color-sand';
-  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  syncThemeColor();
 }
 
 function showStrings({ active, locked, done }) {

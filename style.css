@@ -192,9 +192,9 @@ h1, h3 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-trans
 @media (hover: hover) { .primary:hover { background: var(--button-hover); } }
 .primary:active { background: var(--button-active); }
 
-.tuner { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(8px, 3cqh, 32px); }
+.tuner { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); --gap: clamp(8px, 3cqh, 32px); --display: clamp(104px, 28cqh, 260px); }
 
-.display { display: grid; place-items: center; height: clamp(104px, 28cqh, 260px); }
+.display { display: grid; place-items: center; height: var(--display); }
 .display > * { grid-area: 1 / 1; }
 .note { font: 300 clamp(116px, 32cqh, 296px)/0.9 var(--font-display); }
 /* Fuori dal flusso: bemolle e diesis non spostano la lettera dal centro. */
@@ -234,8 +234,10 @@ body.passing :is(.note, .prompt) { visibility: hidden; }
 /* Controllo dell'intonazione: la corda dal capotasto alla selletta. Il 12º tasto
    è a metà, sotto il centro della scala. */
 body:not(.checking) .neck { display: none; }
-.checking .display { height: clamp(72px, 20cqh, 190px); }
-.checking .note { font-size: clamp(84px, 23cqh, 216px); }
+/* Lettera e manico (38px) occupano insieme lo spazio della sola lettera: la scala non si sposta. */
+.checking .tuner { --letter: calc(var(--display) - 38px - var(--gap)); }
+.checking .display { height: var(--letter); }
+.checking .note { font-size: calc(var(--letter) * 1.14); }
 .neck { position: relative; display: flex; justify-content: space-between; padding-top: 18px; font-size: 14px; line-height: 20px; color: var(--quiet-text); }
 .neck::before, .neck::after { content: ""; position: absolute; inset: 6px 6px auto; height: 1px; background: var(--quiet); }
 .neck::after { top: 5px; height: 3px; background: var(--ink); transform: scaleX(var(--progress, 0)); transform-origin: left; transition: transform var(--duration-micro) linear; }
@@ -251,7 +253,7 @@ body:not(.checking) .neck { display: none; }
 .neck .icon { display: none; width: 20px; height: 20px; stroke-width: 2.5; color: var(--signal); }
 body[data-state="flat"] .neck[data-step="done"] .left, body[data-state="sharp"] .neck[data-step="done"] .right { display: block; }
 
-.meter { flex: 1; min-height: 96px; max-height: 360px; display: flex; flex-direction: column; }
+.meter { flex: 1; min-height: 96px; display: flex; flex-direction: column; }
 .scale { position: relative; flex: 1; border-bottom: 1px solid var(--quiet); }
 .zone, .gap, .needle { position: absolute; inset: 0; }
 .zone {
@@ -303,7 +305,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .scale { transition: opacity var(--duration-base) var(--ease-soft-out); }
 body[data-state="tone"] .scale { opacity: 0.3; }
 
-.detents { display: flex; justify-content: center; align-items: flex-end; gap: 10px; height: 12px; margin-bottom: var(--space-1); }
+.detents { display: flex; justify-content: center; align-items: center; gap: 10px; height: 12px; margin-bottom: max(0px, var(--gap) - 9.5px); } /* 9,5px: bordo e margine del pulsante sopra la corda */
 .detents i { width: 1.5px; height: 6px; background: var(--quiet); }
 .detents .current { height: 12px; width: 3px; background: var(--ink); }
 .drum { touch-action: none; cursor: grab; }
@@ -413,12 +415,10 @@ h2 { font: 400 28px/1.2 var(--font-display); }
   .start { padding-top: var(--space-2); }
   .message { font-size: 36px; margin-bottom: var(--space-3); }
   .actions { flex-direction: row; gap: var(--space-3); }
-  .tuner { display: grid; grid-template-columns: 2fr 5fr; grid-template-rows: 1fr auto; gap: var(--space-3) var(--space-5); }
-  .meter { max-height: none; }
+  .tuner { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: 1fr auto; --gap: var(--space-3); gap: var(--gap) var(--space-5); }
   .controls { margin-top: var(--space-2); }
   body:not(.checking) .display { grid-row: 1 / -1; }
   .display, .checking .display { height: auto; }
-  .checking .tuner { grid-template-columns: 1fr 2fr; }
   .checking .neck { grid-area: 2 / 1; align-self: center; }
   .checking .meter { grid-area: 1 / 2; }
   .checking .strings { grid-area: 2 / 2; }

@@ -142,6 +142,25 @@
         <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <ul class="choices" id="tuningChoices"></ul>
+      <button class="add" id="newTuning" type="button" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+        <span id="newTuningLabel">New tuning</span>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="editorTitle">New tuning</h2>
+        <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <label class="field">Name <input id="editorName" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></label>
+      <div class="pegs" id="pegs"></div>
+      <div class="actions">
+        <button class="primary" id="editorSave" type="button">Save</button>
+        <button class="secondary" id="editorDelete" type="button" hidden>Delete</button>
+      </div>
     </div>
   </dialog>
 

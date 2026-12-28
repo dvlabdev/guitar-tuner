@@ -1,5 +1,7 @@
 import { Microphone } from './audio.js';
 import { onCapo, showCapo } from './capo.js';
+import { allTunings, customTuning, nextId, parseCustom, serialize } from './custom.js';
+import { editTuning, onEditor } from './editor.js';
 import { INTONATION_MAX_FREQ, IntonationCheck } from './intonation.js';
 import { follow, soundLevel } from './level.js';
 import { detectPitch } from './pitch.js';
@@ -10,7 +12,7 @@ import {
   PitchSmoother, TuningJudge, centsBetween, convertTarget, fromStandard, nearestNote,
   parseReference, pickTarget, toStandard, visibleTunings, withCapo,
 } from './tuning.js';
-import { onVisible, showVisible } from './tunings.js';
+import { onEdit, onVisible, showVisible } from './tunings.js';
 import {
   onMic, onMode, onStart, onString, onTone, onTuning, onTurn,
   setDial, showComplete, showIntonation, showLevel, showListening, showMic, showMode, showReading, showStart, showTone, showTuning,
@@ -36,7 +38,10 @@ const smoother = new PitchSmoother();
 let judge = new TuningJudge();
 let check = new IntonationCheck();
 let checking = false; // controllo dell'intonazione al posto dell'accordatura
-let visible = visibleTunings(load('hiddenTunings')); // accordature nella ghiera
+let custom = parseCustom(load('customTunings'));
+let all = allTunings(custom);
+let hidden = load('hiddenTunings') ?? '';
+let visible = visibleTunings(hidden, all); // accordature nella ghiera
 const findTuning = (id) => visible.find((t) => t.id === id) ?? visible[0];
 let open = findTuning(load('tuning')); // accordatura delle corde a vuoto
 let capo = 0; // non si salva: dimenticato attivo, farebbe accordare alle note sbagliate
@@ -205,7 +210,7 @@ function letScreenSleep() {
 }
 
 setDial(visible);
-showVisible(visible);
+showVisible(visible, all);
 showTuning(tuning, capo);
 showCapo(capo);
 
@@ -224,12 +229,46 @@ function changeTuning(id) {
   save('tuning', open.id);
   retune();
 }
-onVisible((hidden) => {
+
+/** Aggiorna ghiera ed elenco. Se l'accordatura chiesta non c'è, si passa alla prima. */
+function changeDial(id = open.id) {
   save('hiddenTunings', hidden);
-  visible = visibleTunings(hidden);
+  visible = visibleTunings(hidden, all);
   setDial(visible);
-  showVisible(visible);
-  changeTuning(open.id); // se è stata tolta, si passa alla prima
+  showVisible(visible, all);
+  changeTuning(id);
+}
+onVisible((ids) => {
+  hidden = ids;
+  changeDial();
+});
+
+function changeCustom(list, id) {
+  custom = list;
+  save('customTunings', serialize(custom));
+  all = allTunings(custom);
+  changeDial(id);
+}
+// Un id può tornare libero: chi lo riusa non deve nascere nascosto.
+const unhide = (id) => { hidden = hidden.split(',').filter((other) => other !== id).join(','); };
+onEdit(editTuning);
+onEditor({
+  start: () => open,
+  save(edited) {
+    if (edited.id) {
+      changeCustom(custom.map((t) => (t.id === edited.id ? customTuning(edited) : t)));
+      return;
+    }
+    const created = customTuning({ ...edited, id: nextId(custom) });
+    unhide(created.id);
+    changeCustom([...custom, created], created.id);
+    // Si torna all'accordatore, già su quella nuova.
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  },
+  remove(id) {
+    unhide(id);
+    changeCustom(custom.filter((t) => t.id !== id));
+  },
 });
 onCapo((fret) => {
   if (fret === capo) return;
@@ -310,6 +349,6 @@ navigator.permissions
   .catch(() => {});
 
 // Si può ricaricare se non si sta suonando e non c'è nulla da perdere.
-const isIdle = () => !playing && !reading && !checking && !locked && !capo && status !== 'starting'
+const isIdle = () => !playing && !reading && !checking && !locked && !capo && !document.querySelector('dialog[open]') && status !== 'starting'
   && judge.done.size === 0 && check.results.size === 0;
 if ('serviceWorker' in navigator) keepUpdated(isIdle).catch(console.error);

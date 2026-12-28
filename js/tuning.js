@@ -50,6 +50,14 @@ function getNote(midi) {
   return notes.get(midi);
 }
 
+export const midiOf = (freq) => Math.round(A4_MIDI + 12 * Math.log2(freq / A4_FREQ));
+
+/** La corda con quella nota: sempre lo stesso oggetto, come getString. */
+export function stringAt(number, midi) {
+  const { letter, accidental, octave } = getNote(midi);
+  return getString(number, letter + accidental + octave);
+}
+
 /** La nota più vicina, qualunque sia; con pitchClass, la più vicina con quel nome. */
 export function nearestNote(freq, pitchClass) {
   const midi = A4_MIDI + 12 * Math.log2(freq / A4_FREQ);
@@ -75,17 +83,13 @@ export function withCapo(tuning, fret) {
   return {
     ...tuning,
     maxFreq: MAX_FREQ * 2 ** (fret / 12), // sale anche il limite della ricerca
-    strings: tuning.strings.map(({ number, freq }) => {
-      const { letter, accidental, octave } = nearestNote(freq * 2 ** (fret / 12));
-      return getString(number, letter + accidental + octave);
-    }),
+    strings: tuning.strings.map(({ number, freq }) => stringAt(number, midiOf(freq) + fret)),
   };
 }
 
 /** Accordature da mostrare nella ghiera, dato l'elenco salvato di quelle tolte: ne resta sempre almeno una. */
-export function visibleTunings(hidden) {
+export function visibleTunings(hidden, all = [...TUNINGS, CHROMATIC]) {
   const ids = (hidden ?? '').split(',');
-  const all = [...TUNINGS, CHROMATIC];
   const visible = all.filter(({ id }) => !ids.includes(id));
   return visible.length ? visible : all;
 }

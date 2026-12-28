@@ -68,6 +68,13 @@ export class Fan {
       return blade;
     });
     this.#host.append(this.#svg);
+    // Un nome largo si stringe per restare nella sua stecca.
+    const room = r - HUB - 16;
+    for (const text of this.#svg.querySelectorAll('text')) {
+      if (text.getComputedTextLength() <= room) continue;
+      text.setAttribute('textLength', room);
+      text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
   }
 
   /** Aggiorna la scelta e restituisce l'indice, o null se il dito è fuori. */

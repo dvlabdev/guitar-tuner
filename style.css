@@ -319,7 +319,9 @@ body[data-state="tone"] .scale { opacity: 0.3; }
 
 /* Riempie lo spazio tra scala e corde: le tacche restano a metà. 9,5px: bordo e margine del pulsante sopra la corda. */
 .marks { position: relative; display: flex; justify-content: center; align-items: center; height: max(48px, 12px + 2 * var(--gap)); margin: calc(-1 * var(--gap)) 0 -9.5px; }
-.detents { display: flex; align-items: center; gap: 10px; height: 12px; }
+/* Con molte accordature le tacche si stringono, senza finire sotto i pulsanti ai lati. */
+.detents { display: flex; align-items: center; gap: 10px; height: 12px; max-width: calc(100% - 104px); }
+.detents:has(> :nth-child(12)) { gap: 0; width: 100%; justify-content: space-between; }
 .detents i { width: 1.5px; height: 6px; background: var(--quiet); }
 .detents .current { height: 12px; width: 3px; background: var(--ink); }
 .drum { touch-action: none; cursor: grab; }
@@ -425,10 +427,30 @@ h2 { font: 400 28px/1.2 var(--font-display); }
 .entry strong { display: block; font-weight: 500; }
 .entry strong + span { color: var(--text-muted); }
 .choices { padding: 0; margin-top: calc(-1 * var(--space-2)); list-style: none; font-size: 16px; }
-.choices label { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; font-weight: 500; }
+.choices li { display: flex; align-items: center; }
+.choices li > button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -12px; }
+.choices label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: 48px; font-weight: 500; }
 .choices input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
-.choices .notes { margin-left: auto; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.choices { min-width: 0; }
+.choices input + span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.choices .notes { flex: none; margin-left: auto; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 .choices li + li { border-top: 1px solid color-mix(in srgb, var(--quiet) 35%, transparent); }
+
+.add { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; margin-top: calc(-1 * var(--space-3)); padding: 0; text-align: left; font-size: 16px; font-weight: 600; }
+
+/* Editor: sei corde, ognuna con la sua nota tra due frecce. */
+.field { display: grid; gap: var(--space-1); font-size: 16px; font-weight: 500; }
+.field input { width: 100%; height: 48px; padding: 0 12px; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); background: none; color: inherit; font: 400 18px/1 var(--font-text); -webkit-user-select: text; user-select: text; }
+.field input::placeholder { color: var(--text-muted); opacity: 1; }
+.field input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pegs { display: grid; grid-template-columns: repeat(6, 1fr); }
+.peg { display: grid; justify-items: center; }
+.peg::after { content: ""; order: -1; width: var(--gauge); height: 24px; background: var(--quiet); }
+.peg button { display: grid; place-items: center; width: 100%; height: 48px; touch-action: manipulation; }
+.peg button:active { background: var(--ink); color: var(--page); }
+.peg button:disabled { opacity: 0.25; }
+.peg output { font: 400 26px/32px var(--font-display); white-space: nowrap; }
+.peg small { margin-left: 1px; font: 400 14px/1 var(--font-text); color: var(--text-muted); }
 
 /* Manico visto di fronte: capotasto a sinistra, sei corde, un pulsante per tasto. */
 .frets { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); padding-bottom: var(--space-2); }

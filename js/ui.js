@@ -1,14 +1,22 @@
 import { syncThemeColor } from './theme.js';
-import { IN_TUNE_ZONE, STRINGS, scalePosition } from './tuning.js';
+import { IN_TUNE_ZONE, TUNINGS, scalePosition } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
 const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
 // Solo per lo screen reader: a schermo parla la grafica.
-const SPOKEN = { flat: 'flat', sharp: 'sharp', ok: 'almost there', tuned: 'in tune' };
+const SPOKEN = { flat: 'too low', sharp: 'too high', ok: 'almost there', tuned: 'in tune' };
+
+const ACCIDENTALS = {
+  '': { icon: '', spoken: '' },
+  '♭': { icon: '<svg class="accidental" viewBox="0 0 24 24"><path d="M8 3v17c4-2 8-5 8-8.5 0-3-4.5-3.5-8 0"/></svg>', spoken: ' flat' },
+  '♯': { icon: '<svg class="accidental" viewBox="0 0 24 24"><path d="M9 4v17M15 3v17M5.5 10l13-3M5.5 17l13-3"/></svg>', spoken: ' sharp' },
+};
+const noteMarkup = ({ letter, accidental }) => `<span class="letter">${letter}${ACCIDENTALS[accidental].icon}</span>`;
+const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[accidental].spoken} ${octave}`;
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken'].map((id) => [id, $(id)])
+  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tuning', 'tuningName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -20,11 +28,16 @@ for (const cents of TICKS.flatMap((c) => (c ? [-c, c] : [c]))) {
   el.scale.append(tick);
 }
 
-const buttons = STRINGS.map((string) => {
+for (const { id, name, strings } of TUNINGS) {
+  const notes = strings.map((s) => s.letter + s.accidental).join(' ');
+  el.tuning.append(new Option(`${name}  (${notes})`, id));
+}
+
+let strings = []; // corde dell'accordatura mostrata
+let shownNote = null;
+const buttons = Array.from({ length: 6 }, () => {
   const button = document.createElement('button');
   button.type = 'button';
-  button.innerHTML = `<span>${string.name}</span>${CHECK}`;
-  button.style.setProperty('--gauge', `${string.number + 1}px`);
   const item = document.createElement('li');
   item.append(button);
   el.strings.append(item);
@@ -42,21 +55,38 @@ function setState(state) {
   syncThemeColor();
 }
 
+function showNote(string) {
+  if (string === shownNote) return;
+  shownNote = string;
+  el.note.innerHTML = string ? noteMarkup(string) : '';
+}
+
 function showStrings({ active, locked, done }) {
-  STRINGS.forEach((string, i) => {
+  strings.forEach((string, i) => {
     const button = buttons[i];
     const isDone = done.has(string);
     button.classList.toggle('active', string === active);
     button.classList.toggle('done', isDone);
     button.setAttribute('aria-pressed', string === locked);
-    button.setAttribute('aria-label', `String ${string.number}, ${string.name}${string.octave}${isDone ? ', tuned' : ''}`);
+    button.setAttribute('aria-label', `String ${string.number}, ${noteName(string)}${isDone ? ', tuned' : ''}`);
   });
 }
 
 export const onStart = (handler) => el.start.addEventListener('click', handler);
 export const onStop = (handler) => el.stop.addEventListener('click', handler);
 export function onString(handler) {
-  buttons.forEach((button, i) => button.addEventListener('click', () => handler(STRINGS[i])));
+  buttons.forEach((button, i) => button.addEventListener('click', () => handler(strings[i])));
+}
+export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
+
+export function showTuning(tuning) {
+  strings = tuning.strings;
+  el.tuning.value = tuning.id;
+  el.tuningName.textContent = tuning.name;
+  strings.forEach((string, i) => {
+    buttons[i].innerHTML = noteMarkup(string) + CHECK;
+    buttons[i].style.setProperty('--gauge', `${string.number + 1}px`);
+  });
 }
 
 export function showStart(message) {
@@ -66,15 +96,15 @@ export function showStart(message) {
 
 export function showListening({ locked, done }) {
   setState('listening');
-  setText(el.note, locked?.name ?? '');
-  setText(el.spoken, locked ? `Locked on ${locked.name}${locked.octave}` : 'Play a string');
+  showNote(locked);
+  setText(el.spoken, locked ? `Locked on ${noteName(locked)}` : 'Play a string');
   showStrings({ active: locked, locked, done });
 }
 
 export function showReading({ string, cents, state, locked, done }) {
   setState(state);
-  setText(el.note, string.name);
-  setText(el.spoken, `${string.name}${string.octave} ${SPOKEN[state]}`);
+  showNote(string);
+  setText(el.spoken, `${noteName(string)}, ${SPOKEN[state]}`);
   const position = scalePosition(cents);
   el.needle.style.transform = `translateX(${position * 50}%)`;
   el.gap.style.transform = `scaleX(${position})`;

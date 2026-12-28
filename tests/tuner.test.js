@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
-import { STRINGS, PitchSmoother, TuningJudge, centsBetween, nearestString, scalePosition } from '../js/tuning.js';
+import { TUNINGS, PitchSmoother, TuningJudge, centsBetween, nearestString, scalePosition } from '../js/tuning.js';
 
 const SIZE = 4096;
+const STRINGS = TUNINGS[0].strings;
 
 function random(seed) {
   return () => {
@@ -28,7 +29,7 @@ function pluck(freq, rate, { fundamental = 1, noise = 0.01, level = 0.1, seed = 
 }
 
 test('le corde sono E A D G B E alle frequenze standard', () => {
-  assert.equal(STRINGS.map((s) => s.name + s.octave).join(' '), 'E2 A2 D3 G3 B3 E4');
+  assert.equal(STRINGS.map((s) => s.letter + s.octave).join(' '), 'E2 A2 D3 G3 B3 E4');
   const expected = [82.41, 110, 146.83, 196, 246.94, 329.63];
   STRINGS.forEach((s, i) => assert.ok(Math.abs(s.freq - expected[i]) < 0.01));
 });
@@ -42,7 +43,7 @@ for (const rate of [44100, 48000]) {
           for (const seed of [7, 99, 1234]) {
             const freq = s.freq * 2 ** (detune / 1200);
             const hit = detectPitch(pluck(freq, rate, { fundamental, seed }), rate);
-            assert.ok(hit, `${s.name}${s.octave} ${detune}: nessuna nota`);
+            assert.ok(hit, `${s.letter}${s.octave} ${detune}: nessuna nota`);
             worst = Math.max(worst, Math.abs(centsBetween(hit.freq, freq)));
           }
         }
@@ -62,8 +63,8 @@ test('silenzio e rumore non producono note', () => {
 });
 
 test('riconosce la corda più vicina', () => {
-  assert.equal(nearestString(105).number, 5);
-  assert.equal(nearestString(335).number, 1);
+  assert.equal(nearestString(105, STRINGS).number, 5);
+  assert.equal(nearestString(335, STRINGS).number, 1);
 });
 
 test('la mediana ignora un errore isolato ma segue il cambio di corda', () => {
@@ -118,4 +119,33 @@ test('la scala è simmetrica, crescente, limitata e dilatata al centro', () => {
   assert.equal(scalePosition(-12), -scalePosition(12));
   for (let c = 0; c < 50; c++) assert.ok(scalePosition(c + 1) > scalePosition(c));
   assert.ok(scalePosition(4) > 0.2);
+});
+
+test('ogni accordatura ha sei corde crescenti, riconosciute anche se un po\' scordate', () => {
+  for (const { name, strings } of TUNINGS) {
+    assert.equal(strings.length, 6, name);
+    strings.forEach((s, i) => {
+      if (i) assert.ok(s.freq > strings[i - 1].freq, name);
+      for (const detune of [-90, 0, 90]) {
+        const freq = s.freq * 2 ** (detune / 1200);
+        for (const fundamental of [1, 0.1]) {
+          const hit = detectPitch(pluck(freq, 48000, { fundamental }), 48000);
+          assert.ok(hit && Math.abs(centsBetween(hit.freq, freq)) < 1.5, `${name} ${s.letter}${s.octave} ${detune}`);
+        }
+        assert.equal(nearestString(freq, strings), s);
+      }
+    });
+  }
+});
+
+test('le frequenze più gravi e con alterazioni sono giuste', () => {
+  const find = (id) => TUNINGS.find((t) => t.id === id).strings;
+  assert.ok(Math.abs(find('drop-c')[0].freq - 65.41) < 0.01);
+  assert.ok(Math.abs(find('half-step-down')[0].freq - 77.78) < 0.01);
+  assert.ok(Math.abs(find('open-d')[3].freq - 185) < 0.01);
+});
+
+test('da Standard a Drop D cambia solo la sesta corda', () => {
+  const dropD = TUNINGS.find((t) => t.id === 'drop-d').strings;
+  assert.deepEqual(dropD.map((s, i) => s === STRINGS[i]), [false, true, true, true, true, true]);
 });

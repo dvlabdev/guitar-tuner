@@ -2,7 +2,7 @@
 // Lavora sulla periodicità dell'onda, quindi regge anche quando il microfono
 // del telefono attenua la fondamentale del Mi basso.
 
-const MIN_FREQ = 60;
+const MIN_FREQ = 50; // margine sotto il Do del Drop C (65,4 Hz)
 const MAX_FREQ = 500;
 const MIN_RMS = 0.002; // sotto questa soglia è silenzio
 const MIN_CLARITY = 0.9; // sotto questa soglia è rumore

@@ -1,7 +1,8 @@
 import { Microphone } from './audio.js';
 import { detectPitch } from './pitch.js';
-import { PitchSmoother, TuningJudge, centsBetween, nearestString } from './tuning.js';
-import { onStart, onStop, onString, showListening, showReading, showStart } from './ui.js';
+import { load, save } from './storage.js';
+import { PitchSmoother, TUNINGS, TuningJudge, centsBetween, nearestString } from './tuning.js';
+import { onStart, onStop, onString, onTuning, showListening, showReading, showStart, showTuning } from './ui.js';
 
 const INTERVAL_MS = 50;
 const HOLD_MS = 1500; // quanto resta visibile l'ultima nota dopo il silenzio
@@ -17,6 +18,7 @@ const ERRORS = {
 const mic = new Microphone();
 const smoother = new PitchSmoother();
 let judge = new TuningJudge();
+let tuning = TUNINGS.find(({ id }) => id === load('tuning')) ?? TUNINGS[0];
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
 let status = 'off'; // off | starting | on
 let resumeOnReturn = false;
@@ -80,7 +82,7 @@ function tick() {
   reading = true;
   lastHeard = now;
   const freq = smoother.push(hit.freq);
-  const string = locked ?? nearestString(freq);
+  const string = locked ?? nearestString(freq, tuning.strings);
   const cents = centsBetween(freq, string.freq);
   const state = judge.update(string, cents, now);
   showReading({ string, cents, state, locked, done: judge.done });
@@ -96,6 +98,14 @@ async function keepScreenOn() {
   }
 }
 
+showTuning(tuning);
+onTuning((id) => {
+  tuning = TUNINGS.find((t) => t.id === id);
+  save('tuning', id);
+  if (!tuning.strings.includes(locked)) locked = null;
+  showTuning(tuning);
+  if (status === 'on') rest();
+});
 onStart(() => start());
 onStop(() => {
   locked = null;

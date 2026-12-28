@@ -1,28 +1,48 @@
-const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const ACCIDENTALS = { '♭': -1, '': 0, '♯': 1 };
 const A4_FREQ = 440;
 const A4_MIDI = 69;
 
-// Accordatura standard, dalla sesta corda (la più grave) alla prima.
-export const STRINGS = [40, 45, 50, 55, 59, 64].map((midi, i) => ({
-  number: 6 - i,
-  ...noteFromMidi(midi),
-}));
+// Stessa corda e stessa nota danno lo stesso oggetto in ogni accordatura:
+// passando da Standard a Drop D, le altre cinque corde restano accordate.
+const known = new Map();
 
-function noteFromMidi(midi) {
-  return {
-    name: NOTE_NAMES[midi % 12],
-    octave: Math.floor(midi / 12) - 1,
-    freq: A4_FREQ * 2 ** ((midi - A4_MIDI) / 12),
-  };
+function getString(number, note) {
+  const key = `${number} ${note}`;
+  if (!known.has(key)) {
+    const [, letter, accidental, octave] = note.match(/^([A-G])([♭♯]?)(\d)$/);
+    const midi = 12 * (Number(octave) + 1) + SEMITONES[letter] + ACCIDENTALS[accidental];
+    const freq = A4_FREQ * 2 ** ((midi - A4_MIDI) / 12);
+    known.set(key, { number, letter, accidental, octave: Number(octave), freq });
+  }
+  return known.get(key);
 }
+
+// Le note vanno dalla sesta corda (la più grave) alla prima.
+export const TUNINGS = [
+  ['standard', 'Standard', 'E2 A2 D3 G3 B3 E4'],
+  ['drop-d', 'Drop D', 'D2 A2 D3 G3 B3 E4'],
+  ['double-drop-d', 'Double drop D', 'D2 A2 D3 G3 B3 D4'],
+  ['drop-c', 'Drop C', 'C2 G2 C3 F3 A3 D4'],
+  ['half-step-down', 'Half step down', 'E♭2 A♭2 D♭3 G♭3 B♭3 E♭4'],
+  ['full-step-down', 'Full step down', 'D2 G2 C3 F3 A3 D4'],
+  ['dadgad', 'DADGAD', 'D2 A2 D3 G3 A3 D4'],
+  ['open-d', 'Open D', 'D2 A2 D3 F♯3 A3 D4'],
+  ['open-e', 'Open E', 'E2 B2 E3 G♯3 B3 E4'],
+  ['open-g', 'Open G', 'D2 G2 D3 G3 B3 D4'],
+].map(([id, name, notes]) => ({
+  id,
+  name,
+  strings: notes.split(' ').map((note, i) => getString(6 - i, note)),
+}));
 
 /** Distanza in cents: negativa se la nota è calante. */
 export function centsBetween(freq, target) {
   return 1200 * Math.log2(freq / target);
 }
 
-export function nearestString(freq) {
-  return STRINGS.reduce((best, s) =>
+export function nearestString(freq, strings) {
+  return strings.reduce((best, s) =>
     Math.abs(centsBetween(freq, s.freq)) < Math.abs(centsBetween(freq, best.freq)) ? s : best
   );
 }

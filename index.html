@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Guitar tuner</title>
-  <meta name="description" content="Guitar tuner for standard tuning, E A D G B E.">
+  <meta name="description" content="Guitar tuner for standard, drop, open and lowered tunings.">
   <meta name="theme-color" content="#f4f0e8">
   <script>
     (() => {
@@ -26,6 +26,11 @@
   <main>
     <header>
       <div class="logo" role="img" aria-label="DvLab"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></div>
+      <label class="tuning">
+        <span id="tuningName" aria-hidden="true">Standard</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        <select id="tuning" aria-label="Tuning"></select>
+      </label>
       <div class="tools">
         <button id="theme" type="button" aria-label="Switch theme">
           <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>

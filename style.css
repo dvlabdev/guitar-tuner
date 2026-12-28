@@ -136,6 +136,27 @@ header { display: flex; align-items: center; justify-content: space-between; min
 button { border: 0; border-radius: var(--radius-sharp); background: none; color: inherit; font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+/* L'elenco nativo sta sopra l'etichetta, trasparente: mostra anche le note. */
+.tuning {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  margin-inline: var(--space-3) var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tuning span { overflow: hidden; text-overflow: ellipsis; }
+.tuning .icon { flex: none; width: 20px; height: 20px; }
+.tuning select { position: absolute; inset: 0; width: 100%; opacity: 0; font: 400 16px var(--font-text); cursor: pointer; }
+.tuning option { background: var(--surface-page); color: var(--text-heading); }
+.tuning:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: var(--radius-sharp); }
+
 .tools { display: flex; margin-right: -12px; }
 .tools button { display: grid; place-items: center; width: 48px; height: 48px; }
 :root[data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
@@ -168,6 +189,22 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
 .display { display: grid; place-items: center; height: clamp(104px, 27vh, 232px); }
 .display > * { grid-area: 1 / 1; }
 .note { font: 300 clamp(120px, 31vh, 264px)/0.9 var(--font-display); }
+/* Fuori dal flusso: bemolle e diesis non spostano la lettera dal centro. */
+.letter { position: relative; display: inline-block; }
+.accidental {
+  position: absolute;
+  left: 100%;
+  top: 0.1em;
+  width: 0.28em;
+  height: 0.28em;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.strings .accidental { top: -0.15em; width: 0.6em; height: 0.6em; stroke-width: 2.5; }
 .prompt { font: 400 31px/1.2 var(--font-display); }
 body[data-state="listening"] .note { color: var(--text-disabled); }
 .note:not(:empty) + .prompt { display: none; }

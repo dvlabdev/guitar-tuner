@@ -1,6 +1,7 @@
 # Guitar tuner
 
-An installable web app for tuning a guitar to standard tuning (E A D G B E).
+An installable web app for tuning a guitar: standard, drop D, double drop D, drop C,
+half and full step down, DADGAD, open D, open E and open G.
 Audio is analysed on the device and is never recorded or sent anywhere.
 
 **App:** https://dvlabdev.github.io/guitar-tuner/
@@ -22,6 +23,7 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/pitch.js`: pitch detection (McLeod Pitch Method)
 - `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale
 - `js/audio.js`: microphone
+- `js/storage.js`: saved preferences
 - `js/theme.js`: light and dark theme
 - `js/ui.js`, `js/main.js`: interface and main loop
 - `sw.js`: offline support

@@ -1,5 +1,5 @@
 import { syncThemeColor } from './theme.js';
-import { IN_TUNE_ZONE, TUNINGS, scalePosition } from './tuning.js';
+import { IN_TUNE_ZONE, REFERENCE, TUNINGS, scalePosition } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
 const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
@@ -16,7 +16,7 @@ const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[acc
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName'].map((id) => [id, $(id)])
+  ['message', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -31,6 +31,11 @@ for (const cents of TICKS.flatMap((c) => (c ? [-c, c] : [c]))) {
 for (const { id, name, strings } of TUNINGS) {
   const notes = strings.map((s) => s.letter + s.accidental).join(' ');
   el.tuning.append(new Option(`${name}  (${notes})`, id));
+}
+
+const REFERENCE_NAMES = { 415: ' (baroque)', 440: ' (standard)' };
+for (let hz = REFERENCE.min; hz <= REFERENCE.max; hz++) {
+  el.reference.append(new Option(`A = ${hz} Hz${REFERENCE_NAMES[hz] ?? ''}`, hz));
 }
 
 let strings = []; // corde dell'accordatura mostrata
@@ -83,6 +88,13 @@ export function onTone(handler) {
   el.startTone.addEventListener('click', handler);
 }
 export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
+
+export const onReference = (handler) => el.reference.addEventListener('change', () => handler(el.reference.value));
+
+export function showReference(hz) {
+  el.reference.value = hz;
+  el.referenceName.textContent = `${hz} Hz`;
+}
 
 export function showTuning(tuning) {
   strings = tuning.strings;

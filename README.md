@@ -2,6 +2,7 @@
 
 An installable web app for tuning a guitar: standard, drop D, double drop D, drop C,
 half and full step down, DADGAD, open D, open E and open G.
+The reference pitch can be set from A = 415 to 466 Hz.
 Audio is analysed on the device and is never recorded or sent anywhere.
 
 **App:** https://dvlabdev.github.io/guitar-tuner/

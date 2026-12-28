@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
-import { TUNINGS, PitchSmoother, TuningJudge, centsBetween, nearestString, scalePosition } from '../js/tuning.js';
+import {
+  TUNINGS, PitchSmoother, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, scalePosition, toStandard,
+} from '../js/tuning.js';
 
 const SIZE = 4096;
 const STRINGS = TUNINGS[0].strings;
@@ -148,4 +150,25 @@ test('le frequenze più gravi e con alterazioni sono giuste', () => {
 test('da Standard a Drop D cambia solo la sesta corda', () => {
   const dropD = TUNINGS.find((t) => t.id === 'drop-d').strings;
   assert.deepEqual(dropD.map((s, i) => s === STRINGS[i]), [false, true, true, true, true, true]);
+});
+
+test('il La di riferimento sposta tutte le note', () => {
+  const [, a] = STRINGS;
+  assert.equal(fromStandard(a.freq, 432), 108);
+  assert.equal(toStandard(108, 432), a.freq);
+  assert.ok(Math.abs(centsBetween(toStandard(110, 432), a.freq) - 31.77) < 0.01);
+});
+
+test('un La salvato non valido torna a 440', () => {
+  assert.equal(parseReference('442'), 442);
+  for (const bad of [null, '', 'abc', '100', '441.5', '9999']) assert.equal(parseReference(bad), 440);
+});
+
+test('le note estreme restano riconoscibili con ogni La', () => {
+  const lowest = TUNINGS.find((t) => t.id === 'drop-c').strings[0].freq;
+  const highest = STRINGS[5].freq;
+  for (const freq of [fromStandard(lowest, 415), fromStandard(highest, 466)]) {
+    const hit = detectPitch(pluck(freq, 48000, { fundamental: 0.1 }), 48000);
+    assert.ok(hit && Math.abs(centsBetween(hit.freq, freq)) < 1.5);
+  }
 });

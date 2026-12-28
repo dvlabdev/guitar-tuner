@@ -1,7 +1,7 @@
 // L'app viene servita sempre da una sola copia locale completa. Mescolare file di
 // versioni diverse la rompe, e la cache HTTP di GitHub Pages (10 minuti) lo farebbe.
 // Dopo ogni modifica ai file elencati: npm run stamp
-const VERSION = '70c60f35ee';
+const VERSION = 'a0b8120568';
 const PREFIX = 'guitar-tuner-';
 const CACHE = PREFIX + VERSION;
 const LEGACY = ['guitar-tuner-v1', 'guitar-tuner-v2']; // versioni che mescolavano i file

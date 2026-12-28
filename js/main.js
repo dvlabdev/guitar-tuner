@@ -2,8 +2,13 @@ import { Microphone } from './audio.js';
 import { detectPitch } from './pitch.js';
 import { load, save } from './storage.js';
 import { Tone } from './tone.js';
-import { PitchSmoother, TUNINGS, TuningJudge, centsBetween, nearestString } from './tuning.js';
-import { onStart, onStop, onString, onTone, onTuning, showListening, showReading, showStart, showTone, showTuning } from './ui.js';
+import {
+  PitchSmoother, TUNINGS, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, toStandard,
+} from './tuning.js';
+import {
+  onReference, onStart, onStop, onString, onTone, onTuning,
+  showListening, showReading, showReference, showStart, showTone, showTuning,
+} from './ui.js';
 
 const INTERVAL_MS = 50;
 const TONE_TAIL_MS = 500; // il microfono sente ancora il tono appena spento
@@ -22,6 +27,7 @@ const tone = new Tone();
 const smoother = new PitchSmoother();
 let judge = new TuningJudge();
 let tuning = TUNINGS.find(({ id }) => id === load('tuning')) ?? TUNINGS[0];
+let reference = parseReference(load('reference')); // La di riferimento in Hz
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
 let current = null; // ultima corda riconosciuta o ascoltata
 let playing = null; // corda del tono di riferimento, anche a microfono spento
@@ -83,7 +89,7 @@ function rest() {
 function playTone(string) {
   if (!playing) keepScreenOn();
   playing = current = string;
-  tone.play(string.freq);
+  tone.play(fromStandard(string.freq, reference));
   showTone({ string, locked, done: judge.done });
 }
 
@@ -114,7 +120,7 @@ function tick() {
   }
   reading = true;
   lastHeard = now;
-  const freq = smoother.push(hit.freq);
+  const freq = toStandard(smoother.push(hit.freq), reference);
   const string = locked ?? nearestString(freq, tuning.strings);
   current = string;
   const cents = centsBetween(freq, string.freq);
@@ -146,6 +152,15 @@ onTuning((id) => {
   showTuning(tuning);
   if (current) current = tuning.strings[6 - current.number];
   if (playing) playTone(tuning.strings[6 - playing.number]);
+  else if (status === 'on') rest();
+});
+showReference(reference);
+onReference((hz) => {
+  reference = parseReference(hz);
+  save('reference', reference);
+  showReference(reference);
+  judge = new TuningJudge(); // le corde accordate col La precedente non valgono più
+  if (playing) playTone(playing);
   else if (status === 'on') rest();
 });
 onTone(() => {

@@ -26,7 +26,7 @@
   <main>
     <header>
       <div class="logo" role="img" aria-label="DvLab"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></div>
-      <label class="tuning">
+      <label class="picker tuning">
         <span id="tuningName" aria-hidden="true">Standard</span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
         <select id="tuning" aria-label="Tuning"></select>
@@ -65,9 +65,16 @@
         </div>
         <div class="legend">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v17c4-2 8-5 8-8.5c0-3-4.5-3.5-8 0"/></svg>
-          <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
-          </button>
+          <div class="pitch">
+            <button class="tone" id="tone" type="button" aria-pressed="false" aria-label="Play reference tone">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
+            </button>
+            <label class="picker">
+              <span id="referenceName" aria-hidden="true">440 Hz</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+              <select id="reference" aria-label="Reference pitch, A4"></select>
+            </label>
+          </div>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v17M15 3v17M5.5 10l13-3M5.5 17l13-3"/></svg>
         </div>
       </div>

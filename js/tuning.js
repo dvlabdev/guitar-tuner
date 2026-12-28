@@ -36,6 +36,19 @@ export const TUNINGS = [
   strings: notes.split(' ').map((note, i) => getString(6 - i, note)),
 }));
 
+// La di riferimento, in Hz: dal barocco (415) al corista alto (466).
+export const REFERENCE = { min: 415, max: 466, standard: A4_FREQ };
+
+/** Legge un La salvato; se manca o non è valido torna a 440. */
+export function parseReference(value) {
+  const hz = Number(value);
+  return Number.isInteger(hz) && hz >= REFERENCE.min && hz <= REFERENCE.max ? hz : REFERENCE.standard;
+}
+
+// Le corde sono definite a La 440: si converte la frequenza, non le corde.
+export const toStandard = (freq, reference) => (freq * REFERENCE.standard) / reference;
+export const fromStandard = (freq, reference) => (freq * reference) / REFERENCE.standard;
+
 /** Distanza in cents: negativa se la nota è calante. */
 export function centsBetween(freq, target) {
   return 1200 * Math.log2(freq / target);

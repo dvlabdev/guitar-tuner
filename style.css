@@ -137,12 +137,9 @@ button { border: 0; border-radius: var(--radius-sharp); background: none; color:
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* L'elenco nativo sta sopra l'etichetta, trasparente: mostra anche le note. */
-.tuning {
+.picker {
   position: relative;
-  flex: 1;
-  min-width: 0;
   min-height: 48px;
-  margin-inline: var(--space-3) var(--space-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -151,11 +148,12 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   font-weight: 500;
   white-space: nowrap;
 }
+.tuning { flex: 1; min-width: 0; margin-inline: var(--space-3) var(--space-1); }
 .tuning span { overflow: hidden; text-overflow: ellipsis; }
-.tuning .icon { flex: none; width: 20px; height: 20px; }
-.tuning select { position: absolute; inset: 0; width: 100%; opacity: 0; font: 400 16px var(--font-text); cursor: pointer; }
-.tuning option { background: var(--surface-page); color: var(--text-heading); }
-.tuning:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: var(--radius-sharp); }
+.picker .icon { flex: none; width: 20px; height: 20px; }
+.picker select { position: absolute; inset: 0; width: 100%; opacity: 0; font: 400 16px var(--font-text); cursor: pointer; }
+.picker option { background: var(--surface-page); color: var(--text-heading); }
+.picker:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: var(--radius-sharp); }
 
 .tools { display: flex; margin-right: -12px; }
 .tools button { display: grid; place-items: center; width: 48px; height: 48px; }
@@ -247,7 +245,9 @@ body:is([data-state="flat"], [data-state="sharp"]) .gap { opacity: 0.2; }
 body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"], [data-state="tuned"]) .needle { opacity: 1; }
 
 .legend { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1); }
-.tone { display: grid; place-items: center; width: 64px; height: 48px; border: 1.5px solid transparent; }
+.pitch { display: flex; }
+.pitch .picker { width: 88px; font-variant-numeric: tabular-nums; }
+.tone { display: grid; place-items: center; width: 88px; height: 48px; border: 1.5px solid transparent; }
 .tone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 /* Durante il tono la scala non misura nulla: si fa da parte. */
 .scale { transition: opacity var(--duration-base) var(--ease-soft-out); }

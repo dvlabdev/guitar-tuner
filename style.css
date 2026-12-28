@@ -67,6 +67,8 @@
 /* Ancorata ai bordi e senza scorrimento: nell'app installata su Android 100dvh
    può non coincidere con lo spazio visibile, per via delle barre di sistema. */
 html { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Solo iPhone: in orizzontale Safari ingrandirebbe i testi. */
+@supports (-webkit-touch-callout: none) { html { -webkit-text-size-adjust: 100%; } }
 body {
   position: fixed;
   inset: 0;
@@ -112,7 +114,8 @@ main {
   container-type: size; /* le misure in cqh seguono lo spazio reale, barre escluse */
   max-width: 480px;
   margin: 0 auto;
-  padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  /* I margini di sistema: barra dei gesti, Dynamic Island (di lato in orizzontale). */
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   overflow: hidden auto; /* l'ago a fondo scala sporge; in verticale scorre solo se il testo ingrandito non ci sta */
@@ -411,7 +414,7 @@ h2 { font: 400 28px/1.2 var(--font-display); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (orientation: landscape) and (max-height: 480px) {
-  main { max-width: 960px; padding-block: var(--space-2) var(--space-3); }
+  main { max-width: 960px; padding-block: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-bottom)); }
   .start { padding-top: var(--space-2); }
   .message { font-size: 36px; margin-bottom: var(--space-3); }
   .actions { flex-direction: row; gap: var(--space-3); }

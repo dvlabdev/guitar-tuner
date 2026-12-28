@@ -11,6 +11,7 @@ Audio is analysed on the device and is never recorded or sent anywhere.
 **App:** https://dvlabdev.github.io/guitar-tuner/
 
 On Android: open the link in Chrome, then menu ⋮ → *Add to Home screen*.
+On iPhone: open the link in Safari, then Share → *Add to Home Screen*.
 
 ## Development
 

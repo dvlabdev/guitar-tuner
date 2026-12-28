@@ -1,15 +1,12 @@
 import { Microphone } from './audio.js';
 import { detectPitch } from './pitch.js';
-import { PitchSmoother, centsBetween, nearestString } from './tuning.js';
-import { onToggle, showIdle, showReading } from './ui.js';
+import { PitchSmoother, TuningJudge, centsBetween, nearestString } from './tuning.js';
+import { onStart, onStop, onString, showListening, showReading, showStart } from './ui.js';
 
 const INTERVAL_MS = 50;
 const HOLD_MS = 1500; // quanto resta visibile l'ultima nota dopo il silenzio
-const IN_TUNE = 4; // cents per entrare nello stato "accordata"
-const OUT_OF_TUNE = 6; // cents per uscirne: evita lo sfarfallio
 
-const LISTENING = 'Play a string';
-const STOPPED = 'Turn on the microphone and play a string';
+const INVITE = 'Turn on the microphone and play a string';
 const ERRORS = {
   NotAllowedError: 'Microphone blocked. Allow it in the site settings and try again.',
   NotFoundError: 'No microphone found.',
@@ -19,63 +16,74 @@ const ERRORS = {
 
 const mic = new Microphone();
 const smoother = new PitchSmoother();
+let judge = new TuningJudge();
+let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
 let status = 'off'; // off | starting | on
 let resumeOnReturn = false;
 let timer = 0;
 let lastHeard = 0;
-let state = null;
+let reading = false;
 let wakeLock = null;
 
-async function start() {
+async function start({ automatic = false } = {}) {
+  if (status === 'starting') mic.nudge();
   if (status !== 'off') return;
   status = 'starting';
   try {
     await mic.open(() => stop('The microphone was disconnected.'));
   } catch (error) {
     status = 'off';
+    if (automatic) return; // resta la schermata iniziale con il pulsante
     console.error(error);
-    showIdle(ERRORS[error.name] ?? 'The microphone could not be opened.');
+    showStart(ERRORS[error.name] ?? 'The microphone could not be opened.');
     return;
   }
   status = 'on';
-  showIdle(LISTENING, { listening: true });
+  if (document.hidden) {
+    pause();
+    return;
+  }
+  rest();
   timer = setInterval(tick, INTERVAL_MS);
   keepScreenOn();
 }
 
-function stop(message = STOPPED) {
+function stop(message = INVITE) {
   if (status !== 'on') return;
   status = 'off';
   clearInterval(timer);
   mic.close();
   wakeLock?.release();
   wakeLock = null;
-  clearReading();
-  showIdle(message);
+  showStart(message);
 }
 
-function clearReading() {
+function pause() {
+  resumeOnReturn = status === 'on';
+  stop();
+}
+
+function rest() {
+  reading = false;
   smoother.reset();
-  state = null;
+  judge.rest();
+  showListening({ locked, done: judge.done });
 }
 
 function tick() {
   const hit = detectPitch(mic.read(), mic.sampleRate);
   const now = performance.now();
   if (!hit) {
-    if (state && now - lastHeard > HOLD_MS) {
-      clearReading();
-      showIdle(LISTENING, { listening: true });
-    }
+    if (reading && now - lastHeard > HOLD_MS) rest();
     return;
   }
+  reading = true;
   lastHeard = now;
   const freq = smoother.push(hit.freq);
-  const string = nearestString(freq);
+  const string = locked ?? nearestString(freq);
   const cents = centsBetween(freq, string.freq);
-  const limit = state === 'ok' ? OUT_OF_TUNE : IN_TUNE;
-  state = Math.abs(cents) <= limit ? 'ok' : cents < 0 ? 'flat' : 'sharp';
-  showReading({ string, cents, state });
+  const state = judge.update(string, cents, now);
+  showReading({ string, cents, state, locked, done: judge.done });
 }
 
 async function keepScreenOn() {
@@ -88,18 +96,34 @@ async function keepScreenOn() {
   }
 }
 
-onToggle(() => (status === 'on' ? stop() : start()));
+onStart(() => start());
+onStop(() => {
+  locked = null;
+  judge = new TuningJudge();
+  stop();
+});
+onString((string) => {
+  locked = locked === string ? null : string;
+  rest();
+});
 
 // In background il microfono si spegne e riparte al ritorno.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    resumeOnReturn = status === 'on';
-    stop();
+    pause();
   } else if (resumeOnReturn) {
     resumeOnReturn = false;
     start();
   }
 });
+
+// Se il microfono è già consentito si comincia subito ad ascoltare.
+navigator.permissions
+  ?.query({ name: 'microphone' })
+  .then((permission) => {
+    if (permission.state === 'granted' && !document.hidden) start({ automatic: true });
+  })
+  .catch(() => {});
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(console.error);

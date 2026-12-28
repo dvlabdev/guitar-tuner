@@ -10,7 +10,7 @@
   <link rel="icon" href="icons/favicon.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..400&family=Work+Sans:wght@400..600&display=swap">
+  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=Work+Sans:wght@400..600&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -18,22 +18,38 @@
   <main>
     <header>
       <div class="logo" role="img" aria-label="DvLab"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></div>
-      <h1>Guitar tuner</h1>
+      <button class="stop" id="stop" type="button" aria-label="Stop listening">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
     </header>
 
-    <section class="reading">
-      <p class="note" aria-hidden="true"><span id="note">–</span><sub id="octave"></sub></p>
+    <section class="start">
+      <h1>Guitar tuner</h1>
       <p class="message" id="message" role="status">Turn on the microphone and play a string</p>
+      <button class="primary" id="start" type="button">Turn on microphone</button>
     </section>
 
-    <section class="meter" aria-hidden="true">
-      <div class="scale" id="scale"><div class="gap" id="gap"></div><div class="needle" id="needle"></div></div>
-      <div class="legend"><span>♭</span><span>♯</span></div>
+    <section class="tuner">
+      <div class="display" aria-hidden="true">
+        <p class="note" id="note"></p>
+        <p class="prompt">Play a string</p>
+      </div>
+
+      <div class="meter" aria-hidden="true">
+        <div class="scale" id="scale">
+          <div class="gap" id="gap"></div>
+          <div class="zone" id="zone"></div>
+          <div class="needle" id="needle"></div>
+        </div>
+        <div class="legend">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M8 3v17c4-2 8-5 8-8.5c0-3-4.5-3.5-8 0"/></svg>
+          <svg class="icon" viewBox="0 0 24 24"><path d="M9 4v17M15 3v17M5.5 10l13-3M5.5 17l13-3"/></svg>
+        </div>
+      </div>
+
+      <ol class="strings" id="strings" aria-label="Strings, lowest to highest. Tap one to lock it."></ol>
+      <p class="sr-only" id="spoken" role="status"></p>
     </section>
-
-    <ol class="strings" id="strings" aria-label="Strings, lowest to highest"></ol>
-
-    <button id="toggle" type="button">Turn on microphone</button>
   </main>
 </body>
 </html>

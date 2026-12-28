@@ -1,60 +1,84 @@
-import { STRINGS } from './tuning.js';
+import { IN_TUNE_ZONE, STRINGS, scalePosition } from './tuning.js';
 
-const RANGE = 50; // cents ai due estremi della scala
+const TICKS = [0, 10, 20, 30, 40, 50];
+const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
 // Solo per lo screen reader: a schermo parla la grafica.
-const SPOKEN = { flat: 'flat', sharp: 'sharp', ok: 'in tune' };
+const SPOKEN = { flat: 'flat', sharp: 'sharp', ok: 'almost there', tuned: 'in tune' };
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['note', 'octave', 'message', 'scale', 'gap', 'needle', 'strings', 'toggle'].map((id) => [id, $(id)])
+  ['message', 'start', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken'].map((id) => [id, $(id)])
 );
+const themeColor = document.querySelector('meta[name="theme-color"]');
 
-for (let c = -RANGE; c <= RANGE; c += 5) {
+const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
+el.zone.style.left = el.zone.style.right = `${50 - halfZone}%`;
+for (const cents of TICKS.flatMap((c) => (c ? [-c, c] : [c]))) {
   const tick = document.createElement('div');
-  tick.className = c === 0 ? 'tick center' : c % 25 === 0 ? 'tick major' : 'tick';
-  tick.style.left = `${c + RANGE}%`;
+  tick.className = cents % 50 === 0 ? 'tick major' : 'tick';
+  tick.style.left = `${50 + scalePosition(cents) * 50}%`;
   el.scale.append(tick);
 }
 
-const stringItems = STRINGS.map((s) => {
+const buttons = STRINGS.map((string) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = `<span>${string.name}</span>${CHECK}`;
+  button.style.setProperty('--gauge', `${string.number + 1}px`);
   const item = document.createElement('li');
-  item.textContent = s.name;
-  item.style.setProperty('--gauge', `${s.number + 1}px`);
+  item.append(button);
   el.strings.append(item);
-  return item;
+  return button;
 });
 
-function setMessage(text) {
+function setText(node, text) {
   // Evita che lo screen reader ripeta lo stesso messaggio a ogni lettura.
-  if (el.message.textContent !== text) el.message.textContent = text;
+  if (node.textContent !== text) node.textContent = text;
 }
 
-export function onToggle(handler) {
-  el.toggle.addEventListener('click', handler);
-}
-
-export function showIdle(message, { listening = false } = {}) {
-  document.body.dataset.state = listening ? 'listening' : 'off';
-  el.note.textContent = '–';
-  el.octave.textContent = '';
-  el.needle.classList.remove('visible');
-  el.gap.classList.remove('visible');
-  stringItems.forEach((item) => item.classList.remove('active'));
-  el.toggle.textContent = listening ? 'Stop' : 'Turn on microphone';
-  el.toggle.classList.toggle('quiet', listening);
-  setMessage(message);
-}
-
-export function showReading({ string, cents, state }) {
+function setState(state) {
+  if (document.body.dataset.state === state) return;
   document.body.dataset.state = state;
-  el.note.textContent = string.name;
-  el.octave.textContent = string.octave;
-  setMessage(`${string.name}${string.octave} ${SPOKEN[state]}`);
+  // La barra di stato di Android segue il colore della pagina.
+  const token = state === 'tuned' ? '--color-success' : '--color-sand';
+  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+}
 
-  const offset = Math.max(-RANGE, Math.min(RANGE, cents));
-  el.needle.style.transform = `translateX(${offset}%)`;
-  el.gap.style.transform = `scaleX(${offset / RANGE})`;
-  el.needle.classList.add('visible');
-  el.gap.classList.add('visible');
-  stringItems.forEach((item, i) => item.classList.toggle('active', STRINGS[i] === string));
+function showStrings({ active, locked, done }) {
+  STRINGS.forEach((string, i) => {
+    const button = buttons[i];
+    const isDone = done.has(string);
+    button.classList.toggle('active', string === active);
+    button.classList.toggle('done', isDone);
+    button.setAttribute('aria-pressed', string === locked);
+    button.setAttribute('aria-label', `String ${string.number}, ${string.name}${string.octave}${isDone ? ', tuned' : ''}`);
+  });
+}
+
+export const onStart = (handler) => el.start.addEventListener('click', handler);
+export const onStop = (handler) => el.stop.addEventListener('click', handler);
+export function onString(handler) {
+  buttons.forEach((button, i) => button.addEventListener('click', () => handler(STRINGS[i])));
+}
+
+export function showStart(message) {
+  setState('off');
+  setText(el.message, message);
+}
+
+export function showListening({ locked, done }) {
+  setState('listening');
+  setText(el.note, locked?.name ?? '');
+  setText(el.spoken, locked ? `Locked on ${locked.name}${locked.octave}` : 'Play a string');
+  showStrings({ active: locked, locked, done });
+}
+
+export function showReading({ string, cents, state, locked, done }) {
+  setState(state);
+  setText(el.note, string.name);
+  setText(el.spoken, `${string.name}${string.octave} ${SPOKEN[state]}`);
+  const position = scalePosition(cents);
+  el.needle.style.transform = `translateX(${position * 50}%)`;
+  el.gap.style.transform = `scaleX(${position})`;
+  showStrings({ active: string, locked, done });
 }

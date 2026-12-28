@@ -60,3 +60,55 @@ export class PitchSmoother {
     return sorted[sorted.length >> 1];
   }
 }
+
+const IN_TUNE = 4; // cents per entrare nella zona accordata
+const OUT_OF_TUNE = 6; // cents per uscirne: evita lo sfarfallio
+const CONFIRM_MS = 500; // tenuta necessaria per la conferma
+const REVOKE_MS = 1000; // quanto deve restare fuori una corda per perdere il segno
+const GAP_MS = 200; // una pausa più lunga azzera il conteggio
+
+/** Decide lo stato della corda e ricorda quelle già accordate. */
+export class TuningJudge {
+  done = new Set();
+  #string = null;
+  #state = null;
+  #since = 0;
+  #last = 0;
+
+  update(string, cents, now) {
+    if (string !== this.#string) {
+      this.#string = string;
+      this.#state = null;
+    }
+    const wasInTune = this.#state === 'ok' || this.#state === 'tuned';
+    const inTune = Math.abs(cents) <= (wasInTune ? OUT_OF_TUNE : IN_TUNE);
+    const paused = now - this.#last > GAP_MS;
+    if (this.#state === null || inTune !== wasInTune || paused) this.#since = now;
+    this.#last = now;
+    const held = now - this.#since;
+
+    if (inTune) {
+      this.#state = this.#state === 'tuned' || held >= CONFIRM_MS ? 'tuned' : 'ok';
+      if (this.#state === 'tuned') this.done.add(string);
+    } else {
+      this.#state = cents < 0 ? 'flat' : 'sharp';
+      if (held >= REVOKE_MS) this.done.delete(string);
+    }
+    return this.#state;
+  }
+
+  /** Dimentica la lettura in corso, non le corde accordate. */
+  rest() {
+    this.#string = this.#state = null;
+  }
+}
+
+export const IN_TUNE_ZONE = IN_TUNE;
+const SCALE_RANGE = 50; // cents ai due estremi
+const SCALE_ZOOM = 8; // quanto è dilatato il centro
+
+/** Posizione sulla scala, da -1 a 1: più spazio vicino al centro, dove serve precisione. */
+export function scalePosition(cents) {
+  const x = Math.min(Math.abs(cents) / SCALE_RANGE, 1);
+  return (Math.sign(cents) * Math.log1p(SCALE_ZOOM * x)) / Math.log1p(SCALE_ZOOM);
+}

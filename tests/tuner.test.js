@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
-import { STRINGS, PitchSmoother, centsBetween, nearestString } from '../js/tuning.js';
+import { STRINGS, PitchSmoother, TuningJudge, centsBetween, nearestString, scalePosition } from '../js/tuning.js';
 
 const SIZE = 4096;
 
@@ -74,4 +74,48 @@ test('la mediana ignora un errore isolato ma segue il cambio di corda', () => {
   s.push(146.8);
   s.push(146.8);
   assert.equal(s.push(146.8), 146.8);
+});
+
+// Invia letture ogni 50 ms e restituisce l'ultimo stato.
+function feed(judge, string, cents, from, ms) {
+  let state;
+  for (let t = from; t <= from + ms; t += 50) state = judge.update(string, cents, t);
+  return state;
+}
+
+test('la conferma arriva solo dopo mezzo secondo di nota giusta', () => {
+  const judge = new TuningJudge();
+  const [e, a] = STRINGS;
+  assert.equal(feed(judge, e, -20, 1000, 300), 'flat');
+  assert.equal(feed(judge, e, 2, 1350, 400), 'ok');
+  assert.equal(judge.done.size, 0);
+  assert.equal(feed(judge, e, 5, 1800, 100), 'tuned');
+  assert.ok(judge.done.has(e));
+  assert.equal(judge.update(a, 0, 1950), 'ok');
+  assert.ok(!judge.done.has(a));
+});
+
+test('il silenzio non vale come tenuta', () => {
+  const judge = new TuningJudge();
+  judge.update(STRINGS[0], 0, 1000);
+  assert.equal(judge.update(STRINGS[0], 0, 2000), 'ok');
+});
+
+test('una corda perde il segno solo se resta scordata', () => {
+  const judge = new TuningJudge();
+  const e = STRINGS[0];
+  feed(judge, e, 0, 1000, 600);
+  assert.equal(feed(judge, e, 15, 1650, 500), 'sharp');
+  assert.ok(judge.done.has(e));
+  feed(judge, e, 15, 2200, 600);
+  assert.ok(!judge.done.has(e));
+});
+
+test('la scala è simmetrica, crescente, limitata e dilatata al centro', () => {
+  assert.equal(scalePosition(0), 0);
+  assert.equal(scalePosition(50), 1);
+  assert.equal(scalePosition(-300), -1);
+  assert.equal(scalePosition(-12), -scalePosition(12));
+  for (let c = 0; c < 50; c++) assert.ok(scalePosition(c + 1) > scalePosition(c));
+  assert.ok(scalePosition(4) > 0.2);
 });

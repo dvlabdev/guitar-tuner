@@ -17,7 +17,7 @@ npm test
 ```
 
 - `js/pitch.js`: pitch detection (McLeod Pitch Method)
-- `js/tuning.js`: notes, strings, cents and smoothing
+- `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale
 - `js/audio.js`: microphone
 - `js/ui.js`, `js/main.js`: interface and main loop
 - `sw.js`: offline support

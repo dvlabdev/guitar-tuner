@@ -1,4 +1,5 @@
 const FFT_SIZE = 4096;
+const RESUME_TIMEOUT_MS = 1000;
 
 /** Microfono: apre l'ingresso e restituisce gli ultimi campioni a richiesta. */
 export class Microphone {
@@ -24,11 +25,23 @@ export class Microphone {
       this.#context = new AudioContext();
       this.#analyser = new AnalyserNode(this.#context, { fftSize: FFT_SIZE });
       this.#context.createMediaStreamSource(this.#stream).connect(this.#analyser);
-      await this.#context.resume();
+      // Senza un tocco dell'utente il browser può lasciare l'audio sospeso, senza errori.
+      await Promise.race([
+        this.#context.resume(),
+        new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+      ]);
+      if (this.#context.state !== 'running') {
+        throw new DOMException('Audio sospeso dal browser', 'InvalidStateError');
+      }
     } catch (error) {
       this.close();
       throw error;
     }
+  }
+
+  /** Da chiamare al tocco, se l'avvio automatico è ancora in attesa. */
+  nudge() {
+    this.#context?.resume();
   }
 
   read() {

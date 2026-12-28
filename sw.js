@@ -1,5 +1,5 @@
 // Prima la rete, poi la copia locale: sempre aggiornata online, funzionante offline.
-const CACHE = 'guitar-tuner-v1';
+const CACHE = 'guitar-tuner-v2';
 const PREFIX = 'guitar-tuner-';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',

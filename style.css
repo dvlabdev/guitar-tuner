@@ -1,0 +1,225 @@
+/* Token dal DvLab Design System */
+:root {
+  --color-ink-blue: #1a2b3c;
+  --color-terracotta: #c4653f;
+  --color-terracotta-hover: #ac5636;
+  --color-terracotta-active: #95492e;
+  --color-sand: #f4f0e8;
+  --color-stone: #d9cfc4;
+  --color-success: #1a8a5b;
+  --surface-page: var(--color-sand);
+  --border-default: var(--color-stone);
+  --text-heading: var(--color-ink-blue);
+  --text-body: #2b2420;
+  --text-muted: #6b6258;
+  --text-faint: #8a8074;
+  --text-disabled: #c9bfb2;
+  --accent-primary: var(--color-terracotta);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --radius-sharp: 2px;
+  --duration-micro: 150ms;
+  --duration-base: 300ms;
+  --ease-soft-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-display: 'Fraunces', serif;
+  --font-text: 'Work Sans', sans-serif;
+
+  --signal: var(--accent-primary); /* diventa verde quando la corda è accordata */
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  background: var(--surface-page);
+  color: var(--text-body);
+  font: 400 17px/1.6 var(--font-text);
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-state="ok"] { --signal: var(--color-success); }
+
+/* Grana del marchio: 4,5% in multiply su tutta l'interfaccia. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+main {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  overflow-x: clip; /* l'ago a fondo scala sporge oltre il bordo */
+}
+
+header { display: flex; align-items: end; justify-content: space-between; }
+
+/* Costruzione del wordmark come nel componente Logo del design system. */
+.logo {
+  font: 400 40px/1 var(--font-display);
+  color: var(--text-heading);
+  border-bottom: 2px solid var(--accent-primary);
+  white-space: nowrap;
+}
+.logo .v { position: relative; top: 3px; font-size: 0.57em; margin-left: -0.03em; }
+.logo .lab {
+  position: relative;
+  top: -0.27em;
+  margin-left: 0.06em;
+  font-family: var(--font-text);
+  font-size: 0.43em;
+  letter-spacing: 0.05em;
+  color: var(--accent-primary);
+}
+
+h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+
+.reading { display: grid; grid-template-columns: 7fr 5fr; align-items: end; gap: var(--space-3); }
+
+.note {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(120px, 27vh, 216px);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+.note sub { font-size: 0.2em; font-weight: 400; vertical-align: baseline; color: var(--text-muted); }
+body[data-state="off"] .note, body[data-state="listening"] .note { color: var(--text-disabled); }
+body[data-state="ok"] .note { color: var(--color-success); }
+
+.message {
+  min-height: 3.75em;
+  display: flex;
+  align-items: end;
+  font: 400 25px/1.25 var(--font-display);
+  color: var(--text-heading);
+}
+.detail {
+  min-height: 3em;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale { position: relative; height: 72px; border-bottom: 1px solid var(--border-default); }
+.tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 25%;
+  background: var(--text-disabled);
+}
+.tick.major { height: 50%; background: var(--text-faint); }
+.tick.center { width: 2px; margin-left: -1px; height: 100%; background: var(--text-heading); }
+
+/* Il contenitore è largo quanto la scala: translateX in % ne vale una frazione. */
+.needle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: transform var(--duration-micro) var(--ease-soft-out), opacity var(--duration-base) var(--ease-soft-out);
+}
+.needle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 100%;
+  margin-left: -3px;
+  background: var(--signal);
+}
+.needle.visible { opacity: 1; }
+
+.legend {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.legend :last-child { text-align: right; }
+#cents { color: var(--text-heading); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.strings {
+  flex: 1;
+  min-height: 96px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.strings li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  font: 400 25px/1 var(--font-display);
+  color: var(--text-muted);
+}
+.strings li::before {
+  content: "";
+  flex: 1;
+  width: var(--gauge);
+  background: var(--border-default);
+  transition: background-color var(--duration-micro) var(--ease-soft-out);
+}
+.strings li.active { color: var(--text-heading); }
+.strings li.active::before { background: var(--signal); }
+
+button {
+  min-height: 48px;
+  padding: 12px 28px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sharp);
+  background: var(--accent-primary);
+  color: var(--color-sand);
+  font: 600 16px/1.4 var(--font-text);
+  cursor: pointer;
+  transition: background-color var(--duration-base) var(--ease-soft-out), color var(--duration-base) var(--ease-soft-out);
+}
+button.quiet { background: transparent; border-color: var(--color-ink-blue); color: var(--color-ink-blue); }
+@media (hover: hover) {
+  button:hover { background: var(--color-terracotta-hover); }
+  button.quiet:hover { background: var(--color-ink-blue); color: var(--color-sand); }
+}
+button:active { background: var(--color-terracotta-active); }
+button.quiet:active { background: var(--color-ink-blue); color: var(--color-sand); }
+button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+
+@media (orientation: landscape) and (max-height: 480px) {
+  main {
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-3) var(--space-6);
+    padding-block: var(--space-3);
+  }
+  .logo { font-size: 32px; }
+  .scale { height: 56px; }
+  button { align-self: center; }
+  header { grid-column: 1 / -1; }
+  .note { font-size: 112px; }
+  .strings { grid-column: 2; grid-row: 2; }
+  .reading { grid-column: 1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .needle { transition: opacity var(--duration-base); }
+}

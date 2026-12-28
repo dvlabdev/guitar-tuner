@@ -14,7 +14,10 @@ You only need Node; there are no dependencies to install.
 ```
 npm start   # http://localhost:8080
 npm test
+npm run stamp   # after changing any app file, before publishing
 ```
+
+The stamp updates the version in `sw.js`, which is what makes installed copies update. `npm test` fails if it is missing.
 
 - `js/pitch.js`: pitch detection (McLeod Pitch Method)
 - `js/tuning.js`: notes, strings, smoothing, in-tune confirmation and scale

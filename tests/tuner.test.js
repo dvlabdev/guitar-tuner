@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
-import { STRINGS, PitchSmoother, centsBetween, nearestNote, nearestString } from '../js/tuning.js';
+import { STRINGS, PitchSmoother, centsBetween, nearestString } from '../js/tuning.js';
 
 const SIZE = 4096;
 
@@ -61,10 +61,9 @@ test('silenzio e rumore non producono note', () => {
   }
 });
 
-test('riconosce corda e nota più vicine', () => {
+test('riconosce la corda più vicina', () => {
   assert.equal(nearestString(105).number, 5);
   assert.equal(nearestString(335).number, 1);
-  assert.equal(nearestNote(92.5).name, 'F♯');
 });
 
 test('la mediana ignora un errore isolato ma segue il cambio di corda', () => {

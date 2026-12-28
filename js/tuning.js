@@ -21,10 +21,6 @@ export function centsBetween(freq, target) {
   return 1200 * Math.log2(freq / target);
 }
 
-export function nearestNote(freq) {
-  return noteFromMidi(Math.round(A4_MIDI + 12 * Math.log2(freq / A4_FREQ)));
-}
-
 export function nearestString(freq) {
   return STRINGS.reduce((best, s) =>
     Math.abs(centsBetween(freq, s.freq)) < Math.abs(centsBetween(freq, best.freq)) ? s : best

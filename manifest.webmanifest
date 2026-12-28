@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Accordatore per chitarra",
-  "short_name": "Accordatore",
-  "lang": "it",
+  "name": "Guitar tuner",
+  "short_name": "Tuner",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

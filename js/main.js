@@ -1,6 +1,6 @@
 import { Microphone } from './audio.js';
 import { detectPitch } from './pitch.js';
-import { PitchSmoother, centsBetween, nearestNote, nearestString } from './tuning.js';
+import { PitchSmoother, centsBetween, nearestString } from './tuning.js';
 import { onToggle, showIdle, showReading } from './ui.js';
 
 const INTERVAL_MS = 50;
@@ -8,13 +8,13 @@ const HOLD_MS = 1500; // quanto resta visibile l'ultima nota dopo il silenzio
 const IN_TUNE = 4; // cents per entrare nello stato "accordata"
 const OUT_OF_TUNE = 6; // cents per uscirne: evita lo sfarfallio
 
-const LISTENING = 'Suona una corda';
-const STOPPED = 'Attiva il microfono e suona una corda';
+const LISTENING = 'Play a string';
+const STOPPED = 'Turn on the microphone and play a string';
 const ERRORS = {
-  NotAllowedError: 'Microfono bloccato. Consentilo nelle impostazioni del sito e riprova.',
-  NotFoundError: 'Nessun microfono trovato.',
-  NotReadableError: 'Il microfono è occupato da un\'altra app.',
-  NotSupportedError: 'Il microfono richiede una connessione HTTPS e un browser aggiornato.',
+  NotAllowedError: 'Microphone blocked. Allow it in the site settings and try again.',
+  NotFoundError: 'No microphone found.',
+  NotReadableError: 'Another app is using the microphone.',
+  NotSupportedError: 'The microphone needs HTTPS and an up-to-date browser.',
 };
 
 const mic = new Microphone();
@@ -30,11 +30,11 @@ async function start() {
   if (status !== 'off') return;
   status = 'starting';
   try {
-    await mic.open(() => stop('Il microfono si è scollegato.'));
+    await mic.open(() => stop('The microphone was disconnected.'));
   } catch (error) {
     status = 'off';
     console.error(error);
-    showIdle(ERRORS[error.name] ?? 'Non riesco ad aprire il microfono.');
+    showIdle(ERRORS[error.name] ?? 'The microphone could not be opened.');
     return;
   }
   status = 'on';
@@ -75,7 +75,7 @@ function tick() {
   const cents = centsBetween(freq, string.freq);
   const limit = state === 'ok' ? OUT_OF_TUNE : IN_TUNE;
   state = Math.abs(cents) <= limit ? 'ok' : cents < 0 ? 'flat' : 'sharp';
-  showReading({ string, cents, state, freq, heard: nearestNote(freq) });
+  showReading({ string, cents, state });
 }
 
 async function keepScreenOn() {

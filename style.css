@@ -102,22 +102,20 @@ body[data-state="off"] .note, body[data-state="listening"] .note { color: var(--
 body[data-state="ok"] .note { color: var(--color-success); }
 
 .message {
-  min-height: 3.75em;
-  display: flex;
-  align-items: end;
   font: 400 25px/1.25 var(--font-display);
   color: var(--text-heading);
 }
-.detail {
-  min-height: 3em;
-  margin-top: var(--space-2);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+/* Durante la lettura il testo resta solo per lo screen reader. */
+body:is([data-state="flat"], [data-state="sharp"], [data-state="ok"]) .message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.scale { position: relative; height: 72px; border-bottom: 1px solid var(--border-default); }
+.scale { position: relative; height: 112px; border-bottom: 1px solid var(--border-default); }
 .tick {
   position: absolute;
   bottom: 0;
@@ -127,6 +125,17 @@ body[data-state="ok"] .note { color: var(--color-success); }
 }
 .tick.major { height: 50%; background: var(--text-faint); }
 .tick.center { width: 2px; margin-left: -1px; height: 100%; background: var(--text-heading); }
+
+/* Fascia tra il centro e l'ago: più è larga, più la corda è lontana. */
+.gap {
+  position: absolute;
+  inset: 0 0 0 50%;
+  background: var(--signal);
+  opacity: 0;
+  transform-origin: left;
+  transition: transform var(--duration-micro) var(--ease-soft-out), opacity var(--duration-base) var(--ease-soft-out);
+}
+.gap.visible { opacity: 0.2; }
 
 /* Il contenitore è largo quanto la scala: translateX in % ne vale una frazione. */
 .needle {
@@ -148,14 +157,13 @@ body[data-state="ok"] .note { color: var(--color-success); }
 .needle.visible { opacity: 1; }
 
 .legend {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   margin-top: var(--space-2);
-  font-size: 14px;
-  color: var(--text-muted);
+  font-size: 25px;
+  line-height: 1;
+  color: var(--text-heading);
 }
-.legend :last-child { text-align: right; }
-#cents { color: var(--text-heading); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .strings {
   flex: 1;
@@ -213,7 +221,7 @@ button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset:
     padding-block: var(--space-3);
   }
   .logo { font-size: 32px; }
-  .scale { height: 56px; }
+  .scale { height: 64px; }
   button { align-self: center; }
   header { grid-column: 1 / -1; }
   .note { font-size: 112px; }
@@ -221,5 +229,5 @@ button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset:
   .reading { grid-column: 1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .needle { transition: opacity var(--duration-base); }
+  .needle, .gap { transition: opacity var(--duration-base); }
 }

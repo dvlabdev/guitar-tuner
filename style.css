@@ -323,7 +323,9 @@ body.fanned :is(.meter, .drum) { opacity: 0.25; }
 
 .strings.ghost { position: absolute; inset: 0 0 auto; }
 
-.strings { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
+/* Tutte le facce sono alte uguali, altrimenti girando la ghiera si sposta lo schermo:
+   una corda (47px fissi, lettera, spessore) o le due file di Chromatic (100px). */
+.strings { --gauge-height: clamp(24px, 6cqh, 48px); min-height: max(100px, 47px + 1em + var(--gauge-height)); grid-auto-rows: 1fr; font: 400 25px/1 var(--font-display); padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
 .strings button {
   position: relative;
   width: 100%;
@@ -333,12 +335,12 @@ body.fanned :is(.meter, .drum) { opacity: 0.25; }
   align-items: center;
   gap: var(--space-1);
   border: 1.5px solid transparent;
-  font: 400 25px/1 var(--font-display);
+  height: 100%;
 }
 .strings button::before {
   content: "";
   width: var(--gauge);
-  height: clamp(24px, 6cqh, 48px);
+  height: var(--gauge-height);
   background: var(--quiet);
 }
 .strings.chromatic button { min-height: 48px; justify-content: center; padding: 0; }

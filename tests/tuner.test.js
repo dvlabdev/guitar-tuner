@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
 import {
-  TUNINGS, PitchSmoother, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, scalePosition, toStandard,
+  CHROMATIC, convertTarget, nearestNote, pickTarget, TUNINGS, PitchSmoother, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, scalePosition, toStandard,
 } from '../js/tuning.js';
 
 const SIZE = 4096;
@@ -171,4 +171,33 @@ test('le note estreme restano riconoscibili con ogni La', () => {
     const hit = detectPitch(pluck(freq, 48000, { fundamental: 0.1 }), 48000);
     assert.ok(hit && Math.abs(centsBetween(hit.freq, freq)) < 1.5);
   }
+});
+
+test('Chromatic riconosce ogni nota della chitarra, fino al 24º tasto', () => {
+  let worst = 0;
+  for (let midi = 36; midi <= 88; midi++) {
+    for (const detune of [-30, 0, 30]) {
+      const freq = 440 * 2 ** ((midi - 69) / 12 + detune / 1200);
+      for (const fundamental of [1, 0.2]) {
+        const hit = detectPitch(pluck(freq, 48000, { fundamental }), 48000, CHROMATIC.maxFreq);
+        assert.ok(hit, `${midi} ${detune}`);
+        worst = Math.max(worst, Math.abs(centsBetween(hit.freq, freq)));
+        const note = nearestNote(hit.freq);
+        assert.equal(12 * (note.octave + 1) + note.pitchClass, midi);
+      }
+    }
+  }
+  assert.ok(worst < 2, `errore massimo ${worst.toFixed(2)} cents`);
+});
+
+test('Chromatic: blocco per nome, isteresi e cambio di accordatura', () => {
+  const tuning = CHROMATIC;
+  const fSharp = tuning.strings[6];
+  assert.equal(pickTarget(90, { tuning, locked: fSharp }), nearestNote(92.5));
+  const a4 = nearestNote(440);
+  const between = 440 * 2 ** (55 / 1200);
+  assert.equal(pickTarget(between, { tuning, previous: a4 }), a4);
+  assert.equal(pickTarget(between, { tuning }).letter + pickTarget(between, { tuning }).accidental, 'A♯');
+  assert.equal(convertTarget(STRINGS[1], tuning), nearestNote(110));
+  assert.equal(convertTarget(nearestNote(110), TUNINGS[0]), STRINGS[1]);
 });

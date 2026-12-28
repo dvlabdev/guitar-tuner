@@ -3,7 +3,7 @@
 // del telefono attenua la fondamentale del Mi basso.
 
 const MIN_FREQ = 50; // margine sotto il Do del Drop C (65,4 Hz)
-const MAX_FREQ = 500;
+const MAX_FREQ = 500; // sopra le corde a vuoto: un limite basso evita errori di ottava
 const MIN_RMS = 0.002; // sotto questa soglia è silenzio
 const MIN_CLARITY = 0.9; // sotto questa soglia è rumore
 const PEAK_RATIO = 0.9; // si accetta il primo picco vicino al massimo
@@ -11,9 +11,10 @@ const PEAK_RATIO = 0.9; // si accetta il primo picco vicino al massimo
 /**
  * @param {Float32Array} samples
  * @param {number} sampleRate
+ * @param {number} [maxFreq] nota più acuta da cercare
  * @returns {{freq: number, clarity: number} | null}
  */
-export function detectPitch(samples, sampleRate) {
+export function detectPitch(samples, sampleRate, maxFreq = MAX_FREQ) {
   const n = samples.length;
   let mean = 0;
   for (let i = 0; i < n; i++) mean += samples[i];
@@ -29,7 +30,7 @@ export function detectPitch(samples, sampleRate) {
 
   const maxLag = Math.min(Math.ceil(sampleRate / MIN_FREQ) + 1, n >> 1);
   const nsdf = normalizedSquareDifference(x, energy, maxLag);
-  const peaks = findPeaks(nsdf, Math.floor(sampleRate / MAX_FREQ));
+  const peaks = findPeaks(nsdf, Math.floor(sampleRate / maxFreq));
   if (peaks.length === 0) return null;
 
   const best = Math.max(...peaks.map((p) => p.value));

@@ -36,6 +36,49 @@ export const TUNINGS = [
   strings: notes.split(' ').map((note, i) => getString(6 - i, note)),
 }));
 
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const notes = new Map();
+
+function getNote(midi) {
+  if (!notes.has(midi)) {
+    const [letter, accidental = ''] = NOTE_NAMES[midi % 12];
+    const freq = A4_FREQ * 2 ** ((midi - A4_MIDI) / 12);
+    notes.set(midi, { pitchClass: midi % 12, letter, accidental, octave: Math.floor(midi / 12) - 1, freq });
+  }
+  return notes.get(midi);
+}
+
+/** La nota più vicina, qualunque sia; con pitchClass, la più vicina con quel nome. */
+export function nearestNote(freq, pitchClass) {
+  const midi = A4_MIDI + 12 * Math.log2(freq / A4_FREQ);
+  if (pitchClass === undefined) return getNote(Math.round(midi));
+  return getNote(Math.round((midi - pitchClass) / 12) * 12 + pitchClass);
+}
+
+// Riconosce ogni nota della chitarra. Al posto delle corde ha le 12 note (ottava 3).
+export const CHROMATIC = {
+  id: 'chromatic',
+  name: 'Chromatic',
+  chromatic: true,
+  maxFreq: 1400, // oltre il Mi al 24º tasto (1319 Hz)
+  strings: Array.from({ length: 12 }, (_, i) => getNote(48 + i)),
+};
+const STICKY = 60; // cents: a metà fra due note resta su quella già mostrata
+
+/** Sceglie su quale corda o nota misurare lo scarto. */
+export function pickTarget(freq, { tuning, locked, previous }) {
+  if (!tuning.chromatic) return locked ?? nearestString(freq, tuning.strings);
+  if (locked) return nearestNote(freq, locked.pitchClass);
+  if (previous && Math.abs(centsBetween(freq, previous.freq)) < STICKY) return previous;
+  return nearestNote(freq);
+}
+
+/** Porta una corda o nota nell'accordatura appena scelta. */
+export function convertTarget(target, tuning) {
+  if (tuning.chromatic) return nearestNote(target.freq);
+  return tuning.strings.find((s) => s.number === target.number) ?? nearestString(target.freq, tuning.strings);
+}
+
 // La di riferimento, in Hz: dal barocco (415) al corista alto (466).
 export const REFERENCE = { min: 415, max: 466, standard: A4_FREQ };
 

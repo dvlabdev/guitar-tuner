@@ -3,7 +3,8 @@ import { detectPitch } from './pitch.js';
 import { load, save } from './storage.js';
 import { Tone } from './tone.js';
 import {
-  PitchSmoother, TUNINGS, TuningJudge, centsBetween, fromStandard, nearestString, parseReference, toStandard,
+  CHROMATIC, PitchSmoother, TUNINGS, TuningJudge, centsBetween, convertTarget, fromStandard, nearestNote,
+  parseReference, pickTarget, toStandard,
 } from './tuning.js';
 import {
   onReference, onStart, onStop, onString, onTone, onTuning,
@@ -26,7 +27,8 @@ const mic = new Microphone();
 const tone = new Tone();
 const smoother = new PitchSmoother();
 let judge = new TuningJudge();
-let tuning = TUNINGS.find(({ id }) => id === load('tuning')) ?? TUNINGS[0];
+const findTuning = (id) => [...TUNINGS, CHROMATIC].find((t) => t.id === id) ?? TUNINGS[0];
+let tuning = findTuning(load('tuning'));
 let reference = parseReference(load('reference')); // La di riferimento in Hz
 let locked = null; // corda scelta a mano, altrimenti riconosciuta da sola
 let current = null; // ultima corda riconosciuta o ascoltata
@@ -113,15 +115,16 @@ function tick() {
   const now = performance.now();
   // Mentre suona il tono non si ascolta: l'app sentirebbe se stessa.
   if (playing || now < deafUntil) return;
-  const hit = detectPitch(mic.read(), mic.sampleRate);
+  const hit = detectPitch(mic.read(), mic.sampleRate, tuning.maxFreq);
   if (!hit) {
     if (reading && now - lastHeard > HOLD_MS) rest();
     return;
   }
+  const previous = reading ? current : null;
   reading = true;
   lastHeard = now;
   const freq = toStandard(smoother.push(hit.freq), reference);
-  const string = locked ?? nearestString(freq, tuning.strings);
+  const string = pickTarget(freq, { tuning, locked, previous });
   current = string;
   const cents = centsBetween(freq, string.freq);
   const state = judge.update(string, cents, now);
@@ -146,12 +149,12 @@ function letScreenSleep() {
 
 showTuning(tuning);
 onTuning((id) => {
-  tuning = TUNINGS.find((t) => t.id === id);
+  tuning = findTuning(id);
   save('tuning', id);
   if (!tuning.strings.includes(locked)) locked = null;
   showTuning(tuning);
-  if (current) current = tuning.strings[6 - current.number];
-  if (playing) playTone(tuning.strings[6 - playing.number]);
+  if (current) current = convertTarget(current, tuning);
+  if (playing) playTone(convertTarget(playing, tuning));
   else if (status === 'on') rest();
 });
 showReference(reference);
@@ -165,7 +168,7 @@ onReference((hz) => {
 });
 onTone(() => {
   if (playing) stopTone();
-  else playTone(locked ?? current ?? tuning.strings[0]);
+  else playTone(locked ?? current ?? (tuning.chromatic ? nearestNote(440) : tuning.strings[0]));
 });
 onStart(() => start());
 onStop(() => {

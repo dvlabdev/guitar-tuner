@@ -1,5 +1,5 @@
 import { syncThemeColor } from './theme.js';
-import { IN_TUNE_ZONE, REFERENCE, TUNINGS, scalePosition } from './tuning.js';
+import { CHROMATIC, IN_TUNE_ZONE, REFERENCE, TUNINGS, scalePosition } from './tuning.js';
 
 const TICKS = [0, 10, 20, 30, 40, 50];
 const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
@@ -11,12 +11,13 @@ const ACCIDENTALS = {
   '♭': { icon: '<svg class="accidental" viewBox="0 0 24 24"><path d="M8 3v17c4-2 8-5 8-8.5 0-3-4.5-3.5-8 0"/></svg>', spoken: ' flat' },
   '♯': { icon: '<svg class="accidental" viewBox="0 0 24 24"><path d="M9 4v17M15 3v17M5.5 10l13-3M5.5 17l13-3"/></svg>', spoken: ' sharp' },
 };
-const noteMarkup = ({ letter, accidental }) => `<span class="letter">${letter}${ACCIDENTALS[accidental].icon}</span>`;
+const noteMarkup = ({ letter, accidental }, extra = '') =>
+  `<span class="letter">${letter}${ACCIDENTALS[accidental].icon}${extra}</span>`;
 const noteName = ({ letter, accidental, octave }) => `${letter}${ACCIDENTALS[accidental].spoken} ${octave}`;
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-  ['message', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
+  ['message', 'prompt', 'start', 'startTone', 'stop', 'note', 'scale', 'zone', 'gap', 'needle', 'strings', 'spoken', 'tone', 'tuning', 'tuningName', 'reference', 'referenceName'].map((id) => [id, $(id)])
 );
 
 const halfZone = scalePosition(IN_TUNE_ZONE) * 50;
@@ -33,21 +34,16 @@ for (const { id, name, strings } of TUNINGS) {
   el.tuning.append(new Option(`${name}  (${notes})`, id));
 }
 
+el.tuning.append(new Option(`${CHROMATIC.name}  (any note)`, CHROMATIC.id));
+
 const REFERENCE_NAMES = { 415: ' (baroque)', 440: ' (standard)' };
 for (let hz = REFERENCE.min; hz <= REFERENCE.max; hz++) {
   el.reference.append(new Option(`A = ${hz} Hz${REFERENCE_NAMES[hz] ?? ''}`, hz));
 }
 
-let strings = []; // corde dell'accordatura mostrata
+let shown = { strings: [] }; // accordatura mostrata
+let buttons = []; // una corda, o una delle 12 note, per pulsante
 let shownNote = null;
-const buttons = Array.from({ length: 6 }, () => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  const item = document.createElement('li');
-  item.append(button);
-  el.strings.append(item);
-  return button;
-});
 
 function setText(node, text) {
   // Evita che lo screen reader ripeta lo stesso messaggio a ogni lettura.
@@ -64,16 +60,20 @@ function setState(state) {
 function showNote(string) {
   if (string === shownNote) return;
   shownNote = string;
-  el.note.innerHTML = string ? noteMarkup(string) : '';
+  // Con le note libere l'ottava non si deduce dalla corda: va mostrata.
+  const octave = shown.chromatic ? '<span class="octave">' + string?.octave + '</span>' : '';
+  el.note.innerHTML = string ? noteMarkup(string, octave) : '';
 }
 
 function showStrings({ active, locked, done }) {
-  strings.forEach((string, i) => {
+  const matches = (key, target) => (shown.chromatic ? key.pitchClass === target?.pitchClass : key === target);
+  shown.strings.forEach((string, i) => {
     const button = buttons[i];
-    const isDone = done.has(string);
-    button.classList.toggle('active', string === active);
+    const isDone = !shown.chromatic && done.has(string);
+    button.classList.toggle('active', matches(string, active));
     button.classList.toggle('done', isDone);
     button.setAttribute('aria-pressed', string === locked);
+    if (shown.chromatic) return;
     button.setAttribute('aria-label', `String ${string.number}, ${noteName(string)}${isDone ? ', tuned' : ''}`);
   });
 }
@@ -81,7 +81,10 @@ function showStrings({ active, locked, done }) {
 export const onStart = (handler) => el.start.addEventListener('click', handler);
 export const onStop = (handler) => el.stop.addEventListener('click', handler);
 export function onString(handler) {
-  buttons.forEach((button, i) => button.addEventListener('click', () => handler(strings[i])));
+  el.strings.addEventListener('click', (event) => {
+    const i = buttons.indexOf(event.target.closest('button'));
+    if (i >= 0) handler(shown.strings[i]);
+  });
 }
 export function onTone(handler) {
   el.tone.addEventListener('click', handler);
@@ -97,13 +100,27 @@ export function showReference(hz) {
 }
 
 export function showTuning(tuning) {
-  strings = tuning.strings;
+  shown = tuning;
+  shownNote = null;
+  el.note.innerHTML = '';
+  el.prompt.textContent = tuning.chromatic ? 'Play a note' : 'Play a string';
+  el.strings.classList.toggle('chromatic', Boolean(tuning.chromatic));
+  el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
   el.tuning.value = tuning.id;
   el.tuningName.textContent = tuning.name;
-  strings.forEach((string, i) => {
-    buttons[i].innerHTML = noteMarkup(string) + CHECK;
-    buttons[i].style.setProperty('--gauge', `${string.number + 1}px`);
+  buttons = tuning.strings.map((string) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = noteMarkup(string) + (tuning.chromatic ? '' : CHECK);
+    if (tuning.chromatic) button.setAttribute('aria-label', string.letter + ACCIDENTALS[string.accidental].spoken);
+    else button.style.setProperty('--gauge', `${string.number + 1}px`);
+    return button;
   });
+  el.strings.replaceChildren(...buttons.map((button) => {
+    const item = document.createElement('li');
+    item.append(button);
+    return item;
+  }));
 }
 
 export function showStart(message) {
@@ -114,7 +131,7 @@ export function showStart(message) {
 export function showListening({ locked, done }) {
   setState('listening');
   showNote(locked);
-  setText(el.spoken, locked ? `Locked on ${noteName(locked)}` : 'Play a string');
+  setText(el.spoken, locked ? `Locked on ${noteName(locked)}` : el.prompt.textContent);
   showStrings({ active: locked, locked, done });
 }
 

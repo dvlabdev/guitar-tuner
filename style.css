@@ -67,6 +67,11 @@ body {
   font: 400 17px/1.6 var(--font-text);
   transition: background-color var(--duration-base) var(--ease-soft-out);
   -webkit-tap-highlight-color: transparent;
+  /* È uno strumento, non una pagina: su Android un tocco sul testo lo selezionerebbe,
+     e il tocco successivo servirebbe solo a chiudere la selezione. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 body[data-state="ok"] { --signal: var(--color-success); }
 
@@ -104,6 +109,9 @@ main {
 }
 
 header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+
+/* Solo da guardare: i tocchi li attraversano. */
+.logo, .display { pointer-events: none; }
 
 /* Costruzione del wordmark come nel componente Logo del design system. */
 .logo {
@@ -203,6 +211,16 @@ h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.octave {
+  position: absolute;
+  left: 100%;
+  bottom: 0.1em;
+  margin-left: 0.15em;
+  font-size: 0.2em;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--quiet);
+}
 .strings .accidental { top: -0.15em; width: 0.6em; height: 0.6em; stroke-width: 2.5; }
 .prompt { font: 400 31px/1.2 var(--font-display); }
 body[data-state="listening"] .note { color: var(--text-disabled); }
@@ -263,7 +281,6 @@ body[data-state="tone"] .scale { opacity: 0.3; }
   gap: var(--space-1);
   border: 1.5px solid transparent;
   font: 400 25px/1 var(--font-display);
-  user-select: none;
 }
 .strings button::before {
   content: "";
@@ -271,6 +288,9 @@ body[data-state="tone"] .scale { opacity: 0.3; }
   height: clamp(24px, 6vh, 48px);
   background: var(--quiet);
 }
+.strings.chromatic button { min-height: 48px; justify-content: center; padding: 0; }
+.strings.chromatic button::before { content: none; }
+.strings.chromatic button:not(.active) { color: var(--quiet); }
 .strings .active { font-weight: 600; }
 .strings .active::before { background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .strings [aria-pressed="true"] { border-color: var(--ink); }

@@ -11,6 +11,7 @@ import {
   onIntonation, onReference, onStart, onStop, onString, onTone, onTuning,
   showIntonation, showListening, showMode, showReading, showReference, showStart, showTone, showTuning,
 } from './ui.js';
+import { keepUpdated } from './update.js';
 
 const INTERVAL_MS = 50;
 const TONE_TAIL_MS = 500; // il microfono sente ancora il tono appena spento
@@ -242,22 +243,13 @@ document.addEventListener('visibilitychange', () => {
 navigator.permissions
   ?.query({ name: 'microphone' })
   .then((permission) => {
-    if (permission.state === 'granted' && !document.hidden) start({ automatic: true });
+    if (permission.state !== 'granted') return;
+    if (document.hidden) resumeOnReturn = true;
+    else start({ automatic: true });
   })
   .catch(() => {});
 
-// A questo punto i file della pagina sono caricati: una versione nuova può
-// subentrare senza mescolarsi, e si vedrà alla prossima apertura.
-async function installOffline() {
-  const registration = await navigator.serviceWorker.register('sw.js');
-  const promote = (worker) => {
-    if (!worker) return;
-    const activate = () => worker.state === 'installed' && worker.postMessage('activate');
-    worker.addEventListener('statechange', activate);
-    activate();
-  };
-  promote(registration.waiting);
-  promote(registration.installing);
-  registration.addEventListener('updatefound', () => promote(registration.installing));
-}
-if ('serviceWorker' in navigator) installOffline().catch(console.error);
+// Si può ricaricare se non si sta suonando e non c'è nulla da perdere.
+const isIdle = () => !playing && !reading && !checking && !locked && status !== 'starting'
+  && judge.done.size === 0 && check.results.size === 0;
+if ('serviceWorker' in navigator) keepUpdated(isIdle).catch(console.error);

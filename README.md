@@ -31,4 +31,5 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/storage.js`: saved preferences
 - `js/theme.js`: light and dark theme
 - `js/ui.js`, `js/main.js`: interface and main loop
+- `js/update.js`: updates the installed app
 - `sw.js`: offline support

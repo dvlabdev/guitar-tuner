@@ -32,12 +32,6 @@ for (const cents of TICKS.flatMap((c) => (c ? [-c, c] : [c]))) {
   el.scale.append(tick);
 }
 
-for (const { id, name, strings } of TUNINGS) {
-  const notes = strings.map((s) => s.letter + s.accidental).join(' ');
-  el.tuning.append(new Option(`${name}  (${notes})`, id));
-}
-
-el.tuning.append(new Option(`${CHROMATIC.name}  (any note)`, CHROMATIC.id));
 
 let shown = { strings: [] }; // accordatura mostrata
 let buttons = []; // una corda, o una delle 12 note, per pulsante
@@ -90,7 +84,7 @@ export function onTone(handler) {
   el.tone.addEventListener('click', handler);
   el.startTone.addEventListener('click', handler);
 }
-export const onTuning = (handler) => el.tuning.addEventListener('change', () => handler(el.tuning.value));
+export const onTuning = (handler) => el.tuning.addEventListener('input', () => handler(DIAL[el.tuning.value].id));
 
 export function onMode(handler) {
   el.tune.addEventListener('click', () => handler(false));
@@ -166,6 +160,7 @@ function fillFace(list, tuning) {
 }
 
 const DIAL = [...TUNINGS, CHROMATIC];
+el.tuning.max = DIAL.length - 1;
 el.detents.append(...DIAL.map(() => document.createElement('i')));
 const tuningAt = (offset) => {
   const index = DIAL.indexOf(shown) + offset;
@@ -227,7 +222,8 @@ export function showTuning(tuning) {
   el.note.innerHTML = '';
   showPrompt();
   el.strings.setAttribute('aria-label', tuning.chromatic ? 'Notes. Tap one to lock it.' : 'Strings, lowest to highest. Tap one to lock it.');
-  el.tuning.value = tuning.id;
+  el.tuning.value = DIAL.indexOf(tuning);
+  el.tuning.setAttribute('aria-valuetext', tuning.name);
   el.tuningName.textContent = tuning.name;
   buttons = fillFace(el.strings, tuning);
   markDetent(DIAL.indexOf(tuning));

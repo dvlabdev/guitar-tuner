@@ -154,24 +154,8 @@ header { display: flex; align-items: center; justify-content: space-between; min
 button { border: 0; border-radius: var(--radius-sharp); background: none; color: inherit; font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* L'elenco nativo sta sopra l'etichetta, trasparente: mostra anche le note. */
-.picker {
-  position: relative;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  font-size: 16px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.tuning { flex: 1; min-width: 0; margin-inline: var(--space-3) var(--space-1); }
-.tuning span { overflow: hidden; text-overflow: ellipsis; }
-.picker .icon { flex: none; width: 20px; height: 20px; }
-.picker select { position: absolute; inset: 0; width: 100%; opacity: 0; font: 400 16px var(--font-text); cursor: pointer; }
-.picker option { background: var(--surface-page); color: var(--text-heading); }
-.picker:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: var(--radius-sharp); }
+.tuning { flex: 1; min-width: 0; margin-inline: var(--space-3) var(--space-1); overflow: hidden; text-align: center; font-size: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.sr-only:focus-visible + .detents { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 .tools { display: flex; margin-right: -12px; }
 .tools button { display: grid; place-items: center; width: 48px; height: 48px; }

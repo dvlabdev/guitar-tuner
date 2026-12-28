@@ -1,4 +1,5 @@
-// Pannello delle impostazioni: si chiude con la X, toccando fuori o con Indietro.
+// Pannello delle impostazioni.
+import { setupPanel } from './panel.js';
 import { REFERENCE } from './tuning.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,11 +10,7 @@ const REPEAT_MS = 80;
 let hz = REFERENCE.standard;
 let notify = () => {};
 
-$('openSettings').addEventListener('click', () => dialog.showModal());
-$('closeSettings').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', (event) => {
-  if (event.target === dialog) dialog.close(); // lo sfondo, non il pannello
-});
+setupPanel(dialog, $('openSettings'));
 
 // Un tocco sposta di 1 Hz, tenendo premuto si continua.
 function stepper(button, step) {

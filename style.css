@@ -121,14 +121,18 @@ main {
 header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 
 /* Solo da guardare: i tocchi li attraversano. */
-.logo, .display { pointer-events: none; }
+.display { pointer-events: none; }
 
 /* Costruzione del wordmark come nel componente Logo del design system. */
 .logo {
+  position: relative;
+  padding: 0;
+  border-radius: 0;
   font: 400 32px/1 var(--font-display);
   border-bottom: 2px solid var(--brand);
   white-space: nowrap;
 }
+.logo::after { content: ""; position: absolute; inset: -8px; } /* area di tocco di 48px */
 .logo .v { position: relative; top: 3px; font-size: 0.57em; margin-left: -0.03em; }
 .logo .lab {
   position: relative;
@@ -168,7 +172,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 body[data-state="off"] :is(.tuner, .tools .mic), body:not([data-state="off"]) .start { display: none; }
 
 .start { flex: 1; display: flex; flex-direction: column; padding-top: var(--space-6); }
-h1 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+h1, h3 { font: 500 13px/1.4 var(--font-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
 .message {
   margin: var(--space-3) 0 var(--space-5);
   font: 300 clamp(36px, 11.5vw, 52px)/1.1 var(--font-display);
@@ -386,6 +390,15 @@ h2 { font: 400 28px/1.2 var(--font-display); }
 .setting { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-3); min-height: 48px; }
 .setting > :last-child { grid-column: 1 / -1; }
 .setting > span { font-weight: 500; }
+.panel p { font-size: 16px; line-height: 1.5; }
+.panel h3 { margin-bottom: var(--space-1); }
+.panel a { display: inline-block; padding: 12px 0; margin: -4px 0 -12px; color: inherit; font-weight: 500; text-underline-offset: 4px; }
+.gestures { display: grid; gap: var(--space-3); padding: 0; list-style: none; font-size: 16px; line-height: 1.4; }
+.gestures li { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: var(--space-3); }
+.gestures .icon { width: 32px; height: 32px; }
+.gestures strong { display: block; font-weight: 600; }
+.gestures span, .colophon span { color: var(--text-muted); }
+.colophon { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-3); font-variant-numeric: tabular-nums; }
 .reset { min-height: 48px; margin: -10px 0; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
 .stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; border: 1.5px solid var(--quiet); border-radius: var(--radius-sharp); text-align: center; }
 .stepper button { display: grid; place-items: center; height: 53px; touch-action: manipulation; }

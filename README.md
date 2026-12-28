@@ -32,6 +32,7 @@ The stamp updates the version in `sw.js`, which is what makes installed copies u
 - `js/storage.js`: saved preferences
 - `js/dial.js`: swipe to change tuning
 - `js/fan.js`: swipe and hold to pick a tuning
+- `js/panel.js`: bottom panels and About
 - `js/settings.js`: settings panel
 - `js/theme.js`: light and dark theme
 - `js/ui.js`, `js/main.js`: interface and main loop

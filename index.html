@@ -25,7 +25,7 @@
 <body data-state="off">
   <main id="main">
     <header>
-      <div class="logo" role="img" aria-label="DvLab"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></div>
+      <button class="logo" id="openAbout" type="button" aria-label="DvLab, about this app" aria-haspopup="dialog"><span class="d">d</span><span class="v">v</span><span class="lab">LAB</span></button>
       <p class="tuning" id="tuningName">Standard</p>
       <div class="tools">
         <button id="openSettings" type="button" aria-label="Settings" aria-haspopup="dialog">
@@ -101,7 +101,7 @@
     <div class="panel">
       <div class="panel-head">
         <h2 id="settingsTitle">Settings</h2>
-        <button id="closeSettings" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="setting">
         <span id="referenceLabel">Reference A</span>
@@ -119,6 +119,29 @@
           <button type="button" data-choice="dark">Dark</button>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="aboutTitle">Guitar tuner</h2>
+        <button class="close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <ul class="gestures">
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><div><strong>Swipe the notes</strong><span>Change tuning</span></div></li>
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0zM12 17V8M12 17L5.6 10.6M12 17l6.4-6.4"/></svg><div><strong>Swipe slightly and hold</strong><span>Pick any tuning from the fan</span></div></li>
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg><div><strong>Tap a string</strong><span>Lock it, tap again to release</span></div></li>
+      </ul>
+      <section>
+        <h3>Privacy</h3>
+        <p>Sound is analysed on your phone, never recorded or sent. No account, no tracking. The app only downloads its own files from GitHub and its typefaces from Google Fonts.</p>
+      </section>
+      <section>
+        <h3>Credits</h3>
+        <p>Made by DvLab. Set in Fraunces and Work Sans.</p>
+        <p class="colophon"><a href="https://github.com/dvlabdev/guitar-tuner" target="_blank" rel="noopener">Source code</a><span id="version"></span></p>
+      </section>
     </div>
   </dialog>
 </body>
